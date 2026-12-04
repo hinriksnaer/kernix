@@ -8,7 +8,12 @@
 # (`codex -m rits/deepseek-ai/DeepSeek-V4.1-Flash-1017`) or override any
 # key ad hoc with `codex -c key=value`.
 {pkgs, ...}: {
-  home.packages = [pkgs.inputs'.llm-agents.codex];
+
+  home.packages = with pkgs; [
+        codex
+  ];
+
+
 
   # Managed as an immutable HM symlink. Codex would otherwise rewrite this
   # file (e.g. project trust entries); keep such state in profiles or
