@@ -35,18 +35,6 @@
       }
     ];
 
-    # <tab> toggles focus between the current side panel and the main
-    # (diff) view, like `0` there and <esc> back. Not from the top-level
-    # commits panel, where lazygit gives <tab>-as-return priority: use `0`.
-    # To free <tab>: side panels are cycled with h/l or arrows only, and
-    # "switch diff pane" (staged/unstaged) moves to <shift+tab>.
-    settings.keybinding.universal = {
-      focusMainView = ["0" "<tab>"];
-      return = ["<esc>" "<tab>"];
-      nextBlock = ["<right>" "l"];
-      togglePanel = "<backtab>";
-    };
-
     # Copy via OSC52 so yanks (hashes, branch names, diffs) land in the
     # clipboard of the terminal you are sitting at, even over SSH. Works
     # inside tmux without passthrough because tmux has `set-clipboard on`
