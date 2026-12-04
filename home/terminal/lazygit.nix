@@ -12,7 +12,7 @@
     # own plain diff.
     # Lines of context around each hunk (default 3); `{` / `}` adjust it
     # per session.
-    settings.git.diffContextSize = 10;
+    settings.git.diffContextSize = 20;
 
     settings.git.diffRenderers = [
       {
