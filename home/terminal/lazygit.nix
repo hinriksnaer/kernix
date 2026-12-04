@@ -10,6 +10,10 @@
     # (programs.delta in git.nix). For real two-pane review use diffview in
     # neovim (<leader>gd / gm / gl). The staging view always uses lazygit's
     # own plain diff.
+    # Lines of context around each hunk (default 3); `{` / `}` adjust it
+    # per session.
+    settings.git.diffContextSize = 10;
+
     settings.git.diffRenderers = [
       {
         name = "unified";
