@@ -17,6 +17,10 @@ return {
     { '<leader>gd', toggle_diffview, desc = 'Toggle diff view' },
     { '<leader>gh', '<cmd>DiffviewFileHistory %<CR>', desc = 'File history' },
     { '<leader>gH', '<cmd>DiffviewFileHistory<CR>', desc = 'Repo history' },
+    -- PR review: this branch against the remote default branch. For a stacked
+    -- branch, diff against its parent instead: `:DiffviewOpen parent...HEAD`.
+    { '<leader>gm', '<cmd>DiffviewOpen origin/HEAD...HEAD<CR>', desc = 'Diff branch vs main' },
+    { '<leader>gl', '<cmd>DiffviewFileHistory --range=origin/HEAD...HEAD<CR>', desc = 'Branch commits' },
   },
   opts = {
     enhanced_diff_hl = true,

@@ -16,5 +16,7 @@ return {
   -- let lazy.nvim create a lazy-loaded keymap
   keys = {
     { '<leader>gg', '<cmd>LazyGit<cr>', desc = ' LazyGit' },
+    -- Only the commits that touched the file being edited.
+    { '<leader>gf', '<cmd>LazyGitFilterCurrentFile<cr>', desc = 'LazyGit (file commits)' },
   },
 }
