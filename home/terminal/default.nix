@@ -9,6 +9,7 @@
     ./zsh.nix
     ./direnv.nix
     ./neovim
+    ./emacs
     ./build-tools.nix
     ./btop.nix
     ./lazygit.nix

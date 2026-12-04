@@ -1,7 +1,7 @@
 ;;; config.el -*- lexical-binding: t; -*-
 ;;
 ;; User configuration. Loaded after all Doom modules. Managed by kernix --
-;; edits belong in ~/kernix/home/apps/emacs/doom/, not in ~/.config/doom.
+;; edits belong in ~/kernix/home/terminal/emacs/doom/, not in ~/.config/doom.
 
 ;; User identity (matches kernix.git)
 (setq user-full-name "hinriksnaer"
@@ -110,7 +110,7 @@
 
 ;; dape's default `debugpy' template runs plain `python', which cannot
 ;; import debugpy on nix. Override it to use the dape-python wrapper
-;; (defined in home/apps/emacs/default.nix) that injects the nix site-packages
+;; (defined in home/terminal/emacs/default.nix) that injects the nix site-packages
 ;; path. Everything else matches dape's builtin template.
 (after! dape
   ;; ── Debugger aesthetics (presentation only) ──
@@ -148,7 +148,7 @@
 
   ;; dape's default `debugpy' template runs plain `python', which cannot
   ;; import debugpy on nix. Override it to use the dape-python wrapper
-  ;; (defined in home/apps/emacs/default.nix) that injects the nix
+  ;; (defined in home/terminal/emacs/default.nix) that injects the nix
   ;; site-packages path. Everything else matches dape's builtin template.
   (setf (alist-get 'debugpy dape-configs)
         `( modes (python-mode python-ts-mode)

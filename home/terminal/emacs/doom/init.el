@@ -2,7 +2,7 @@
 ;;
 ;; Doom module manifest. This file controls which Doom modules are enabled
 ;; and in what order they load. Managed by kernix -- edits belong in
-;; ~/kernix/home/apps/emacs/doom/, not in ~/.config/doom.
+;; ~/kernix/home/terminal/emacs/doom/, not in ~/.config/doom.
 
 (doom! :input
        builtin

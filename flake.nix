@@ -46,7 +46,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Doom Emacs framework (source only; deployed read-only to
-    # ~/.config/emacs by home/apps/emacs). Fetched via git+https (NOT the
+    # ~/.config/emacs by home/terminal/emacs). Fetched via git+https (NOT the
     # github: fetcher) because Doom's module libraries live in a git
     # submodule (sources/doom+ -> doomemacs/modules) that the tarball
     # fetcher does not populate -- without it Doom loads bare, with no

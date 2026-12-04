@@ -21,13 +21,10 @@
 # the flake input.
 {
   pkgs,
-  lib,
   config,
-  host,
   doomemacs,
   ...
-}:
-lib.mkIf (host.apps.enable && host.apps.emacs) {
+}: {
   home.packages = with pkgs; [
     emacs
 
@@ -78,6 +75,6 @@ lib.mkIf (host.apps.enable && host.apps.emacs) {
     # store) so config.el/init.el edits are picked up without a rebuild.
     # Trade-off: the deployed config is the working tree, not what is
     # committed -- rebuilds no longer capture doom config changes.
-    "doom".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/kernix/home/apps/emacs/doom";
+    "doom".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/kernix/home/terminal/emacs/doom";
   };
 }
