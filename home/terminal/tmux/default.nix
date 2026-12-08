@@ -31,7 +31,7 @@
 # │  Alt + Ctrl + [ / ]    swap window positions                       │
 # │  Alt + Shift + [ / ]   move pane to prev/next window              │
 # │  Alt + Shift + 1-9     move pane to window N                       │
-# │  Alt + Ctrl + Enter    break pane to new window                   │
+# │  Alt + Shift + Enter   break pane to new window                   │
 # │  Alt + Enter           new window                                  │
 # │  Alt + q               kill pane (view)                            │
 # └────────────────────────────────────────────────────────────────────┘
