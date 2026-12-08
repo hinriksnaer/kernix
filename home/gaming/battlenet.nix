@@ -67,6 +67,9 @@ in {
               "curse:guild-os"
               "curse:details"
               "curse:tradeskill-master"
+              "curse:overlord-forever"
+              "curse:layer" # Layer-Swap
+              "curse:openmap"
               # Price feeds for TSM. TSM has no AuctionDB data for Forever: its
               # full-scan module has no FOREVER branch (LibTSMService/Source/
               # Auction/Internal/FullScan.lua) and the desktop app receives
