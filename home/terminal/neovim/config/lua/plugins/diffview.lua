@@ -1,5 +1,6 @@
 -- Diffview -- side-by-side diffs, file history, branch comparison
--- Opens a clean side-by-side view (file panel hidden by default, toggle with <leader>b).
+-- The changes (file) panel is shown by default; toggle it with <leader>gc
+-- (or diffview's own <leader>b from inside the view).
 
 local function toggle_diffview()
   local lib = require 'diffview.lib'
@@ -15,6 +16,7 @@ return {
   cmd = { 'DiffviewOpen', 'DiffviewClose', 'DiffviewFileHistory', 'DiffviewToggleFiles' },
   keys = {
     { '<leader>gd', toggle_diffview, desc = 'Toggle diff view' },
+    { '<leader>gc', '<cmd>DiffviewToggleFiles<CR>', desc = 'Toggle changes panel' },
     { '<leader>gh', '<cmd>DiffviewFileHistory %<CR>', desc = 'File history' },
     { '<leader>gH', '<cmd>DiffviewFileHistory<CR>', desc = 'Repo history' },
     -- PR review: this branch against the remote default branch. For a stacked
@@ -42,14 +44,6 @@ return {
       },
     },
     hooks = {
-      view_opened = function()
-        -- Hide the file panel for a clean side-by-side view.
-        -- Press <leader>b inside diffview to bring it back.
-        -- Schedule to avoid layout race conditions when toggling the panel.
-        vim.schedule(function()
-          require('diffview.actions').toggle_files()
-        end)
-      end,
       diff_buf_win_enter = function(_, winid)
         -- Open all diff folds so the full file is shown instead of squeezed
         -- hunks. Use zM in a diff window to squeeze, zR to expand again.
