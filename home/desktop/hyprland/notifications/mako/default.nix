@@ -1,12 +1,18 @@
 # Mako notification daemon.
 # Theme colors loaded at runtime via include (swapped by kernix-theme-set).
 {
+  config,
   host,
   lib,
   ...
 }:
 lib.mkIf host.desktop.enable {
   kernix.theme.hooks = ["mako"];
+
+  # D-Bus activation goes through `SystemdService=mako.service`. On non-NixOS
+  # hosts the profile's share/systemd/user is not on the user unit path, so
+  # link the packaged unit into ~/.local/share/systemd/user.
+  systemd.user.packages = [config.services.mako.package];
 
   services.mako = {
     enable = true;
