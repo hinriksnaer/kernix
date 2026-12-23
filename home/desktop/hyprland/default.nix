@@ -64,7 +64,8 @@
     (map (
         m: let
           extraFields = lib.optionalString (hdr && m.primary) '', bitdepth = 10, cm = "wide", supports_wide_color = 1'';
-        in ''hl.monitor({ output = "${m.name}", mode = "${m.resolution}", position = "${m.position}", scale = ${toString m.scale}${extraFields} })''
+          transformField = lib.optionalString (m.transform != 0) ", transform = ${toString m.transform}";
+        in ''hl.monitor({ output = "${m.name}", mode = "${m.resolution}", position = "${m.position}", scale = ${toString m.scale}${transformField}${extraFields} })''
       )
       enabledMonitors)
     ++ (map (
@@ -111,6 +112,10 @@
     -- Monitors (from config.monitors)
     ${monitorLines}
 
+    -- Touch input follows the primary panel's rotation (Steam Deck: the
+    -- panel is mounted portrait, so touches need the same transform).
+    ${lib.optionalString (primaryMonitor.transform != 0) ''hl.config({ input = { touchdevice = { transform = ${toString primaryMonitor.transform}, output = "${primaryMonitor.name}" } } })''}
+
     -- Disable TV output (used exclusively by gamescope on TTY3)
     -- Without this, Hyprland auto-configures any detected monitor.
     ${lib.optionalString (tvOutput != "") ''hl.monitor({ output = "${tvOutput}", disabled = true })''}
@@ -126,6 +131,15 @@
     require("rules")
     require("binds")
     require("autostart")
+
+    -- Host-specific additions: a host that needs its own binds or autostart
+    -- deploys ~/.config/hypr/host.lua from its hosts/<name>/ directory.
+    local hostFile = os.getenv("HOME") .. "/.config/hypr/host.lua"
+    local hf = io.open(hostFile, "r")
+    if hf then
+      hf:close()
+      dofile(hostFile)
+    end
 
     -- Theme (loaded last, overrides appearance defaults)
     local themeFile = os.getenv("HOME") .. "/.config/hypr/active-theme.lua"

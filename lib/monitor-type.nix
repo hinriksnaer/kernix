@@ -24,6 +24,11 @@ with lib; {
         default = 1.0;
         description = "Display scale factor.";
       };
+      transform = mkOption {
+        type = types.ints.between 0 7;
+        default = 0;
+        description = "Output transform (wl_output_transform: 0 normal, 1 = 90, 2 = 180, 3 = 270 degrees, 4-7 flipped). Also applied to touch input.";
+      };
       primary = mkOption {
         type = types.bool;
         default = false;

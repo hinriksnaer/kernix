@@ -29,6 +29,22 @@
       url = "github:jacobjdowning/battlenet-umu";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Steam Deck support (hosts/deck): Valve kernel, firmware, fan/TDP
+    # control and the real Steam Deck UI session. Imported by the deck host
+    # only, so other hosts never see its overlay or modules.
+    # Follows our nixpkgs: Jovian's modules and overlay are evaluated against
+    # the host's package set anyway, and it tracks nixos-unstable like we do.
+    jovian = {
+      url = "github:Jovian-Experiments/Jovian-NixOS";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Declarative partitioning for hosts/deck (hosts/deck/disko.nix), which
+    # is what lets nixos-anywhere install it remotely. Imported by the deck
+    # host only, like Jovian.
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # Tmux half of smart-splits.nvim v3 (source only; packaged via overlay,
     # Neovim half is a lazy.nvim dependency)
     smart-splits-backend-tmux = {
@@ -173,6 +189,7 @@
     nixosConfigurations = {
       desktop = mkHost "desktop";
       laptop = mkHost "laptop";
+      deck = mkHost "deck";
     };
 
     # ── Home Manager (standalone, user@host convention) ──

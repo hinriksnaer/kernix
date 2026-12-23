@@ -10,6 +10,8 @@
   cfg = config.kernix;
   gs = cfg.gaming.gamescope;
   tvOutput = cfg.desktop.hyprland.tvOutput;
+  # Steam Deck: Jovian provides gamescope and the game-mode session.
+  deck = cfg.gaming.deck.enable;
 
   # Parse resolution string "WIDTHxHEIGHT" into separate args.
   resParts = lib.splitString "x" gs.resolution;
@@ -33,11 +35,14 @@ in
 
       # Translate X11 input events to uinput events so Steam Input's Desktop
       # Layout (mouse/keyboard emulation from the controller) works on Wayland.
-      extest.enable = true;
+      # Off on the Deck: extest is an LD_PRELOAD baked into the Steam FHS
+      # env, so it would also load inside Jovian's game-mode session, where
+      # it crashes gamescope (see the LD_PRELOAD note in home/gaming/couch.nix).
+      extest.enable = !deck;
 
       # Standalone gamescope session (Steam Deck game mode on the TV).
       # Creates `steam-gamescope` wrapper used by couch.nix on TTY3.
-      gamescopeSession = {
+      gamescopeSession = lib.mkIf (!deck) {
         enable = true;
         args =
           ["-O" tvOutput "-W" gsWidth "-H" gsHeight "-r" (toString gs.refreshRate)]
@@ -48,7 +53,8 @@ in
     };
 
     programs.gamescope = {
-      enable = true;
+      # Jovian installs its own gamescope (as a /run/wrappers entry).
+      enable = !deck;
       capSysNice = false; # MUST be false -- the capability wrapper makes child processes
       # inherit cap_sys_nice, which causes Steam's bwrap sandbox to
       # call die() with "Unexpected capabilities but not setuid".
@@ -74,6 +80,8 @@ in
       "net.ipv4.tcp_fin_timeout" = 5;
 
       # Fix connectivity with ISPs/routers that have broken PMTU discovery.
-      "net.ipv4.tcp_mtu_probing" = true;
+      # mkDefault: Jovian sets the same value on the Deck, and this option
+      # refuses two definitions at equal priority even when they agree.
+      "net.ipv4.tcp_mtu_probing" = lib.mkDefault true;
     };
   }

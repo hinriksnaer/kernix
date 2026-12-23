@@ -12,6 +12,7 @@ Maintaining separate configs per machine drifts fast. Kernix keeps everything in
 |---|---|---|---|
 | `desktop` | NixOS x86_64 | NixOS + Home Manager | NVIDIA, multi-monitor workstation |
 | `laptop` | NixOS x86_64 | NixOS + Home Manager | Intel GPU, power management |
+| `deck` | NixOS x86_64 | NixOS + Home Manager | Steam Deck via Jovian NixOS; game mode + Hyprland desktop (prototype) |
 | `remote` | Linux | Home Manager only | Headless server |
 | `container` | Linux | Home Manager only | OCI pods + flake-built image, CUDA dev |
 | `fedora` | Fedora Linux | Home Manager only | Hyprland via Nix on Fedora |
@@ -31,6 +32,8 @@ Full hosts get OS-level config (boot, GPU drivers, networking). Headless hosts g
 supplies the driver and the toolkit, not the project environment.
 
 **Gaming** -- Steam with Proton, Gamescope sessions, Sunshine remote play, couch mode with TV output.
+
+**Steam Deck** -- `hosts/deck` layers [Jovian NixOS](https://github.com/Jovian-Experiments/Jovian-NixOS) on the same modules: it boots into the Steam Deck UI, and "Switch to Desktop" opens the regular Hyprland session. `kernix.gaming.deck.enable` switches off the desktop-only gaming plumbing (couch session, kernix's own gamescope) that Jovian replaces. Jovian's kernel, Mesa and gamescope have no binary cache, so build on the desktop and push with `nixos-rebuild switch --flake .#deck --target-host <user>@kernix-deck --sudo`. `hosts/deck/hardware-configuration.nix` is a placeholder until generated on the device.
 
 **Terminal stack** -- Zsh with vi-mode, tmux with sesh session management, Neovim with tree-sitter/LSP/Copilot, lazygit, yazi, fzf, zoxide, starship, and more.
 
