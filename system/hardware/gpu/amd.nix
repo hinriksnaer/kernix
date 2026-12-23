@@ -1,9 +1,8 @@
 # AMD discrete / APU graphics -- amdgpu kernel driver.
-# radeonsi VA-API, AMDVLK Vulkan.
+# radeonsi VA-API, RADV Vulkan (Mesa default; AMDVLK was dropped from nixpkgs).
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 lib.mkIf (config.kernix.hardware.enable && config.kernix.gpu == "amd") {
@@ -11,10 +10,7 @@ lib.mkIf (config.kernix.hardware.enable && config.kernix.gpu == "amd") {
 
   boot.initrd.kernelModules = ["amdgpu"];
 
-  hardware.graphics = {
-    enable = true;
-    extraPackages = with pkgs; [amdvlk];
-  };
+  hardware.graphics.enable = true;
 
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "radeonsi";
