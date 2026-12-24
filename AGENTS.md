@@ -1,0 +1,130 @@
+# kernix
+
+One Nix flake for every machine: NixOS hosts (`desktop`, `laptop`, `deck`) and
+standalone Home Manager hosts (`remote`, `container`, `fedora`). `README.md`
+has the overview; module header comments hold the details and the reasons.
+
+## Layout
+
+- `flake.nix` -- inputs, host builders, overlays. A new standalone Home Manager
+  host must be added to `hmOnlyHostNames`, a NixOS host to
+  `nixosConfigurations`.
+- `hosts/<name>/default.nix` -- sets the `kernix.*` options for one machine. An
+  optional `hosts/<name>/home.nix` adds host-only Home Manager config.
+- `lib/kernix-options.nix` -- cross-cutting options. Feature options live in
+  `system/**/options.nix`; each of those files must also be listed in
+  `lib/options.nix`, the schema standalone Home Manager hosts are evaluated
+  with.
+- `system/` -- NixOS modules. `home/` -- Home Manager modules. Every host
+  imports all of them; a module gates itself on the host options.
+- `overlays/` -- nixpkgs additions and fixes, one file per package.
+- `cli/` -- the `kernix` command.
+
+## Conventions
+
+- Home Manager modules read the host options through the `host` argument
+  (`host.desktop.enable`, `host.git.name`), not through `config.kernix`.
+- Packages from a flake input are `pkgs.inputs'.<input>.<package>`
+  (e.g. `pkgs.inputs'.llm-agents.eca`).
+- Secrets never go into the Nix store. Resolve them at run time, as the
+  modules in `home/agents/` do with `rbw get`.
+- Every module starts with a comment saying what it does and why it is built
+  that way. Keep that comment true when you change the module.
+- Nix is formatted with alejandra: run `nix fmt`. The pre-commit hook
+  (`.githooks/pre-commit`) rejects unformatted files.
+- The flake only sees files tracked by git: `git add` a new file before
+  building, or the build fails as if the file did not exist.
+
+## Applying and checking changes
+
+- `kernix rebuild` applies the configuration to the running machine (on Home
+  Manager hosts it runs `git pull --ff-only` first, then
+  `home-manager switch`). Do not run it, or `kernix update`, unless the user
+  asks.
+- **`kernix check` verifies a change without activating anything**: it runs
+  `nix fmt --check`, builds the host, and checks the syntax of the Doom elisp
+  (the build never reads elisp, so a typo there only shows when Emacs
+  starts). Run it before saying a change works, and say if it was not run. It
+  also lists untracked files, which the flake cannot see.
+- The build step alone, for a host other than this one:
+
+  ```sh
+  nix build --no-link '.#homeConfigurations."<user>@<host>".activationPackage'
+  nix build --no-link '.#nixosConfigurations.<host>.config.system.build.toplevel'
+  ```
+
+## Doom Emacs (`home/terminal/emacs`)
+
+- Emacs, Doom and every package are built by Nix. Never run `doom sync`,
+  `doom upgrade` or `doom install`.
+- `doom/` is DOOMDIR and is read-only once built: settings go in
+  `doom/config.el`, modules in `doom/init.el`, extra packages in
+  `doom/packages.el`. Rebuild to apply.
+- A `package!` that is not on ELPA or MELPA needs a `:recipe` and a full-sha
+  `:pin`.
+- Values that already exist as host options (git identity, font) are generated
+  into `kernix.el` by `default.nix`. Do not restate them in elisp.
+- Programs Emacs shells out to (language servers, linters, the ECA server) go
+  in `extraBinPackages` in `default.nix`.
+- A running Emacs keeps the build it was started from. After a rebuild, a
+  changed setting (keybinding, hook, variable) can be loaded into it with
+  `emacsclient --eval '<the changed forms>'`; Emacs runs a server in graphical
+  and terminal sessions. New packages, modules and `extraBinPackages` need an
+  Emacs restart.
+
+## Driving the user's Emacs
+
+The user works in Emacs with the ECA chat as a dedicated side window on the
+right, and wants to see what you do there as you do it. These rules are meant
+to grow: when a session shows something that went wrong or could be smoother,
+add it here.
+
+- **Navigate to every file you edit**, right after the edit, so the user
+  watches the change land. Do not tell them to open it. Run, from the shell:
+
+  ```sh
+  emacsclient -e '(+kernix/show-file "path/relative/to/repo" LINE)'
+  ```
+
+  `LINE` is optional: the first changed line. The same goes for a diff, a
+  file you are explaining, or a result: show it, don't describe where it is.
+  ECA's own file edits are followed automatically (`+kernix-follow-edits` in
+  `kernix-agent.el`, a hook on ECA's tool calls), so do not call it a second
+  time for those. Edits made any other way -- a shell command, a script, a
+  formatter -- are not, so navigate to those yourself.
+- **`+kernix/show-diff`** shows the working tree against HEAD.
+  **`+kernix/ediff-changes`** reviews every modified file side by side, and
+  **`+kernix/ediff-next-file`** moves to the next. Magit has no side-by-side
+  mode, so use these when the user asks for one. For a structural diff that
+  understands moved or reformatted code, the user has `SPC g E` (difftastic,
+  needs the `difft` binary from `extraBinPackages`). They live in
+  `home/terminal/emacs/doom/kernix-agent.el`; add a command there when a
+  one-liner gets long, rather than pasting elisp into a shell call.
+- **Use plain `emacsclient`.** Do not name a socket with `-s`, and never start
+  another Emacs or a tmux window for it: that is how a diff once opened in the
+  wrong session. A plain `emacsclient` reaches the session that hosts this
+  chat because `$EMACS_SOCKET_NAME` points at it. If it reaches nothing or the
+  wrong session, stop and tell the user; do not work around it by guessing a
+  socket or starting a session. (`$EMACS_SOCKET_NAME` is set by `config.el`
+  once Emacs has been rebuilt and restarted, and ECA restarted after that.)
+- **Leave the layout alone.** The chat is a side window; the commands above
+  show things in the main area and never touch it. Do not call
+  `delete-other-windows`, `set-window-buffer` or `display-buffer` on the
+  frame directly.
+- **Do not change the running session as a way to configure it.** Face, key or
+  window tweaks made with `emacsclient --eval` are lost on restart. Put the
+  setting in `home/terminal/emacs/doom/config.el` instead, and load it live
+  only to try it.
+- **Check the effect.** After navigating, say what the user should see; if a
+  command returned an error, report it instead of continuing.
+
+## AI agents
+
+- `home/agents/` installs the agent CLIs and the optional EnMaaS gateway
+  wiring.
+- ECA runs inside Emacs: the package is declared in `doom/packages.el`, the
+  server binary comes from `extraBinPackages`, and keybindings are in
+  `doom/config.el`.
+- ECA settings for every project are generated by `home/agents/eca.nix` into
+  `~/.config/eca/config.json` (read-only; edit the module). Settings for this
+  repo only go in `.eca/config.json`.

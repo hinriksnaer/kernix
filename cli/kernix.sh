@@ -2,6 +2,7 @@
 #
 # Subcommands:
 #   rebuild      Rebuild and switch (default)
+#   check        Verify the working tree without activating anything
 #   boot         Rebuild for next boot (NixOS only)
 #   test         Rebuild and activate without adding to boot menu (NixOS only)
 #   update       Update flake inputs and rebuild
@@ -79,6 +80,67 @@ hm_pull() {
     git -C "$KERNIX_ROOT" pull --ff-only
 }
 
+# ── check: verify a change without activating it ──
+# What a change must pass before it is committed or rebuilt, in one place so a
+# person and an agent run the same thing: formatting (what the pre-commit hook
+# enforces), the host build, and the syntax of the Doom elisp -- the build
+# does not read elisp, so a typo there only shows when Emacs starts.
+check_elisp() {
+    if ! command -v emacs &>/dev/null; then
+        echo ":: emacs not on PATH, skipping the elisp syntax check"
+        return 0
+    fi
+    local f status=0
+    for f in "$KERNIX_ROOT"/home/terminal/emacs/doom/*.el; do
+        # Read every form: unbalanced parens or bad syntax raise an error.
+        KERNIX_EL="$f" emacs -Q --batch --eval '
+          (with-temp-buffer
+            (insert-file-contents (getenv "KERNIX_EL"))
+            (emacs-lisp-mode)
+            (goto-char (point-min))
+            (condition-case err
+                (while (progn (forward-comment (buffer-size)) (not (eobp)))
+                  (read (current-buffer)))
+              (error
+               (message "%s:%d: %S" (getenv "KERNIX_EL")
+                        (line-number-at-pos) err)
+               (kill-emacs 1))))' || status=1
+    done
+    return $status
+}
+
+run_check() {
+    local status=0 attr untracked
+    untracked=$(git -C "$KERNIX_ROOT" ls-files --others --exclude-standard)
+    if [[ -n "$untracked" ]]; then
+        echo ":: untracked files, which the flake does not see (git add them):"
+        while IFS= read -r path; do
+            echo "     ${path}"
+        done <<<"$untracked"
+    fi
+
+    echo ":: formatting (nix fmt --check)"
+    (cd "$KERNIX_ROOT" && nix fmt . -- --check) || status=1
+
+    if [[ "$HOST_TYPE" == "nixos" ]]; then
+        attr="nixosConfigurations.${CONF}.config.system.build.toplevel"
+    else
+        attr="homeConfigurations.\"${HM_PROFILE}\".activationPackage"
+    fi
+    echo ":: building ${attr} (not activated)"
+    nix build --no-link "$KERNIX_ROOT#${attr}" || status=1
+
+    echo ":: elisp syntax (home/terminal/emacs/doom)"
+    check_elisp || status=1
+
+    if [[ $status -eq 0 ]]; then
+        echo ":: check passed"
+    else
+        echo ":: check FAILED" >&2
+    fi
+    return $status
+}
+
 # ── Subcommands ──
 subcmd="${1:-rebuild}"
 shift 2>/dev/null || true
@@ -93,6 +155,9 @@ case "$subcmd" in
             echo ":: applying Home Manager (${HM_PROFILE})"
             run_with_notify "rebuild" home-manager switch --flake "$KERNIX_ROOT#${HM_PROFILE}" "$@"
         fi
+        ;;
+    check)
+        run_check
         ;;
     boot)
         if [[ "$HOST_TYPE" != "nixos" ]]; then
@@ -166,6 +231,7 @@ case "$subcmd" in
         echo ""
         echo "Commands:"
         echo "  rebuild      Rebuild and switch (default)"
+        echo "  check        Format check + build + elisp syntax, nothing activated"
         if [[ "$HOST_TYPE" == "nixos" ]]; then
             echo "  boot         Rebuild for next boot"
             echo "  test         Activate without adding to boot menu"

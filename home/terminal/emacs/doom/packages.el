@@ -1,8 +1,23 @@
-;;; packages.el --- Doom Emacs package manifest -*- lexical-binding: t; -*-
+;;; packages.el -*- lexical-binding: t; no-byte-compile: t; -*-
 ;;
-;; Declares packages to install (and pin) beyond what Doom modules pull in.
-;; After changing this file, run `doom sync`. Managed by kernix -- edits
-;; belong in ~/kernix/home/terminal/emacs/doom/, not in ~/.config/doom.
+;; Extra packages beyond what the modules in init.el pull in. Rebuild to
+;; apply (`kernix rebuild`). Packages on ELPA/MELPA need nothing more:
+;;
+;;   (package! some-package)
+;;
+;; Anything else needs a `:recipe' and a `:pin' so Nix can fetch it
+;; deterministically -- see ../default.nix:
+;;
+;;   (package! some-package
+;;     :recipe (:host github :repo "user/repo")
+;;     :pin "<full commit sha>")
 
-;; No extra packages yet -- module list lives in init.el. The theme
-;; (doom-ayu-dark) ships with doom-themes bundled in Doom core.
+;; ECA (Editor Code Assistant) -- AI pair programming, start with `SPC e e'
+;; (keys and first-time login: config.el). The server binary comes from Nix
+;; (../default.nix), not ECA's downloader.
+(package! eca)
+
+;; Structure-aware diffs inside magit (`difft' from ../default.nix): a moved
+;; or reformatted function shows as that, not as a block of deletions and
+;; additions. Complements Ediff, which compares lines. Keys: config.el.
+(package! difftastic)

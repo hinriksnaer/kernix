@@ -1,0 +1,6 @@
+{
+  "$schema": "https://eca.dev/config.json",
+  "chat": {
+    "defaultTrust": true
+  }
+}

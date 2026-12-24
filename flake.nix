@@ -61,16 +61,16 @@
       url = "github:hinriksnaer/kernix-theme";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Doom Emacs framework (source only; deployed read-only to
-    # ~/.config/emacs by home/terminal/emacs). Fetched via git+https (NOT the
-    # github: fetcher) because Doom's module libraries live in a git
-    # submodule (sources/doom+ -> doomemacs/modules) that the tarball
-    # fetcher does not populate -- without it Doom loads bare, with no
-    # modules or packages. Pinned so framework updates are reviewable:
-    #   nix flake update doomemacs
-    doomemacs = {
-      url = "git+https://github.com/doomemacs/doomemacs?submodules=1";
-      flake = false;
+    # Doom Emacs built entirely by Nix (home/terminal/emacs): the framework,
+    # its modules and every package are derivations, so there is no
+    # `doom sync` and no per-machine straight.el state. It carries its own
+    # pins for doomemacs/core, doomemacs/modules and emacs-overlay, bumped
+    # upstream daily behind CI -- update all three together with:
+    #   nix flake update nix-doom-emacs-unstraightened
+    # Follows our nixpkgs so Emacs is built once, against one package set.
+    nix-doom-emacs-unstraightened = {
+      url = "github:marienz/nix-doom-emacs-unstraightened";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     # Nix project source -- provides docker.nix, the image builder behind
     # the official nixos/nix containers. Pinned so its (internal)
@@ -84,7 +84,6 @@
     home-manager,
     llm-agents,
     kernix-theme,
-    doomemacs,
     ...
   } @ inputs: let
     lib = nixpkgs.lib;
@@ -129,7 +128,7 @@
                 host = config.kernix;
                 inherit hostname;
                 inherit kernix-theme;
-                inherit doomemacs;
+                doom-emacs = inputs.nix-doom-emacs-unstraightened;
                 battlenet-umu = inputs.battlenet-umu;
               };
               users.${config.kernix.username} =
@@ -204,7 +203,7 @@
           host = hostCfg;
           hostname = hostName;
           inherit kernix-theme;
-          inherit doomemacs;
+          doom-emacs = inputs.nix-doom-emacs-unstraightened;
           battlenet-umu = inputs.battlenet-umu;
         };
         modules = [

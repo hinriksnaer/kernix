@@ -31,6 +31,7 @@ in {
     ./claude-code.nix
     ./opencode.nix
     ./codex.nix
+    ./eca.nix
   ];
 
   config = lib.mkMerge [
