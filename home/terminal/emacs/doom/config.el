@@ -88,16 +88,21 @@
 ;; cursor there. Other agents get the same through the rule in AGENTS.md.
 (add-hook 'eca-chat-tool-call-functions #'+kernix--follow-edit-h)
 
-;; Magit diffs through delta, as in lazygit. `--no-gitconfig' keeps the delta
-;; settings of the terminal (line numbers, decorations) out of the buffer:
-;; magit needs the diff text unchanged to stage and fold hunks. `--dark' is
-;; for the ayu dark theme above.
-(use-package! magit-delta
-  :hook (magit-mode . magit-delta-mode)
-  :config
-  (setq magit-delta-delta-args
-        '("--no-gitconfig" "--max-line-distance" "0.6"
-          "--true-color" "always" "--color-only" "--dark")))
+;; Magit shows its diffs side by side, rendered by difftastic in place of its
+;; own sections, so reviewing and staging stay in magit: `s' and `u' stage and
+;; unstage a chunk, `C-c C-d' switches a diff back to stock magit. Browsing
+;; changes and commits is plain magit (`SPC g g'):
+;;   status      changed files; `TAB' folds, `gj'/`gk' next/previous file,
+;;               `C-j'/`C-k' next/previous section, `z2' files only, `z4' all
+;;   `RET'       the diff of the thing at point, in the other window
+;;   `S-SPC'     scroll that diff without leaving the list
+;;   `l l'       log; `RET' on a commit shows it, `S-SPC' scrolls it
+;;   `l a' `l o' log of all refs, of another branch; `l f' history of a file
+;;   `d r'       diff of a range, e.g. `origin/main..HEAD'
+;;   `q'         close, `gr' refresh, `?' every command
+(use-package! magit-difftastic
+  :after magit
+  :config (magit-difftastic-mode +1))
 
 ;; Structural, side-by-side diffs from difftastic (packages.el): `SPC g E'
 ;; asks magit what to compare, like `d' in the magit-diff menu (`SPC g D' is

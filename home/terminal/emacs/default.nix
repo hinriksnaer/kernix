@@ -85,8 +85,7 @@ in {
       sqlite # :tools lookup, :tools magit (forge)
       shellcheck # :lang sh linting
       nixd # :lang (nix +lsp) language server
-      difftastic # `difft' for the difftastic package (doom/packages.el)
-      delta # magit-delta renders magit diffs with it (doom/packages.el)
+      difftastic # `difft' for difftastic and magit-difftastic (doom/packages.el)
 
       # ECA server for the `eca' package (doom/packages.el). eca-emacs uses
       # an `eca' found on PATH and only downloads its own binary when there

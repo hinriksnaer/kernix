@@ -22,7 +22,7 @@
 ;; additions. Complements Ediff, which compares lines. Keys: config.el.
 (package! difftastic)
 
-;; Magit diffs rendered by `delta' (../default.nix), the same renderer
-;; lazygit uses: syntax-highlighted code and word-level changes. Setup:
-;; config.el.
-(package! magit-delta)
+;; Magit's diffs rendered side by side by difftastic (`difft', from
+;; ../default.nix), with staging still done in magit. Requires the difftastic
+;; package above. Setup and keys: config.el.
+(package! magit-difftastic)
