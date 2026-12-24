@@ -18,6 +18,8 @@
   tvOutput = host.desktop.hyprland.tvOutput;
   hdr = host.desktop.hyprland.hdr;
   hasTv = tvOutput != "";
+  # Same condition under which home/gaming/couch.nix installs kernix-couch.
+  hasCouchMode = host.gaming.enable && host.gaming.couch.enable && hasTv;
   terminal = host.terminal;
 
   # Terminal metadata -- maps terminal name to Wayland app-id and exec flag.
@@ -85,6 +87,7 @@
     TERMINAL_CLASS = "${termMeta.class}"
     TERMINAL_EXEC = "${termMeta.exec}"
     HAS_TV = ${lib.boolToString hasTv}
+    HAS_COUCH_MODE = ${lib.boolToString hasCouchMode}
     TV_OUTPUT = "${tvOutput}"
     LAYOUT = "${layout}"
     PRIMARY_MONITOR = "${primaryMonitor.name}"

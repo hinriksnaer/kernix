@@ -12,6 +12,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("kernix-deck-back-buttons")
 end)
 
--- Back to Steam (game) mode. The shared Super+G bind (kernix-couch) is the
--- desktop's "go to gaming" key and its command does not exist on the Deck.
+-- Back to Steam (game) mode. The shared config only binds Super+G (couch
+-- mode) on hosts that have a TV output, so this is the sole bind here.
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("kernix-steam-mode"))

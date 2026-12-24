@@ -1,6 +1,7 @@
 -- Keybindings.
 -- TERMINAL, TERMINAL_EXEC, LAUNCHER_RUN, LAUNCHER_CLIPBOARD, LAUNCHER_AUDIO,
--- LAUNCHER_POWER, LAUNCHER_THEME, LAUNCHER_WALLPAPER are injected by the Nix entry point.
+-- LAUNCHER_POWER, LAUNCHER_THEME, LAUNCHER_WALLPAPER, HAS_COUCH_MODE are injected
+-- by the Nix entry point.
 
 local mainMod = "SUPER"
 
@@ -125,9 +126,12 @@ if HAS_TV then
     end)
 end
 
--- Couch mode (gamescope + Steam Deck UI on TV, with Sunshine streaming)
-hl.bind(mainMod .. " + G",           hl.dsp.exec_cmd("kernix-couch tv"))   -- 3840x2160 (TV native)
-hl.bind(mainMod .. " + SHIFT + G",   hl.dsp.exec_cmd("kernix-couch deck")) -- 1280x800  (Deck native)
+-- Couch mode (gamescope + Steam Deck UI on TV, with Sunshine streaming).
+-- Only on hosts that have it; elsewhere Super+G is free for the host file.
+if HAS_COUCH_MODE then
+    hl.bind(mainMod .. " + G",           hl.dsp.exec_cmd("kernix-couch tv"))   -- 3840x2160 (TV native)
+    hl.bind(mainMod .. " + SHIFT + G",   hl.dsp.exec_cmd("kernix-couch deck")) -- 1280x800  (Deck native)
+end
 
 -- Media
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
