@@ -1,10 +1,13 @@
 # Home Manager side of the Deck host: everything a handheld with no keyboard
-# needs on top of the shared Hyprland desktop. Imported from ./default.nix.
+# needs on top of the shared Hyprland desktop. home/default.nix imports a
+# host's home.nix automatically, so nothing references this file by name.
 #
 #   - on-screen keyboard (wvkbd), toggled from a waybar button
 #   - back-button bindings (./bindings): L4 / L5 held = Super / Shift
 #     held, R5 toggles the on-screen keyboard
 #   - Super+G returns to Steam (game) mode
+#   - an external display (TV, dock) replaces the built-in panel while it is
+#     connected (./hyprland.lua)
 #   - Claude Code Remote Control serving ~/kernix from boot
 #
 # The Hyprland side is ./hyprland.lua, deployed as ~/.config/hypr/host.lua,
@@ -48,6 +51,9 @@ in {
   };
 
   programs.waybar.settings.mainBar = {
+    # The shared bar is pinned to the primary monitor. Here only one display
+    # is on at a time (./hyprland.lua), so follow whichever that is.
+    output = lib.mkForce null;
     modules-right = lib.mkBefore ["custom/osk"];
     "custom/osk" = {
       format = "<span size='large'> 󰌌 </span>";
