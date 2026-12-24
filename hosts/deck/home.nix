@@ -17,9 +17,17 @@
   pkgs,
   ...
 }: let
-  # wvkbd toggles its visibility on SIGRTMIN.
+  # The on-screen keyboard, Latin layers only. Extra arguments are passed on
+  # (./hyprland.lua starts it with --hidden).
+  osk = pkgs.writeShellScriptBin "kernix-osk" ''
+    exec ${pkgs.wvkbd}/bin/wvkbd-mobintl -L 300 -l full,special,emoji,nav \
+      --landscape-layers landscape,landscapespecial,emoji,nav "$@"
+  '';
+
+  # wvkbd toggles its visibility on SIGRTMIN. It exits when the display it is
+  # on goes away (dock unplugged), so start it again, visible, if it is gone.
   oskToggle = pkgs.writeShellScriptBin "kernix-osk-toggle" ''
-    exec pkill -RTMIN -x wvkbd-mobintl
+    pkill -RTMIN -x wvkbd-mobintl || exec ${osk}/bin/kernix-osk
   '';
 
   # Jovian's SDDM logs straight back into the Steam Deck UI when the desktop
@@ -30,7 +38,7 @@
 in {
   imports = [./bindings];
 
-  home.packages = [pkgs.wvkbd oskToggle steamMode];
+  home.packages = [pkgs.wvkbd osk oskToggle steamMode];
 
   xdg.configFile."hypr/host.lua".source = ./hyprland.lua;
 

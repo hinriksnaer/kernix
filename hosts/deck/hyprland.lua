@@ -10,7 +10,7 @@ hl.on("hyprland.start", function()
     -- On-screen keyboard, hidden until toggled from the waybar button.
     -- The layer lists are explicit because the default cycle also includes
     -- Cyrillic, Arabic, Greek, etc., one tap away on the layer-switch key.
-    hl.exec_cmd("wvkbd-mobintl --hidden -L 300 -l full,special,emoji,nav --landscape-layers landscape,landscapespecial,emoji,nav")
+    hl.exec_cmd("kernix-osk --hidden")
     -- Back-button bindings (./bindings).
     hl.exec_cmd("kernix-deck-back-buttons")
 end)
