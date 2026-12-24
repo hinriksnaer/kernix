@@ -45,8 +45,8 @@ in {
     linger = true;
   };
 
-  # User-level Deck additions (on-screen keyboard, L4 as Super, Steam-mode
-  # shortcut) live next to this file and merge into the shared home config.
+  # User-level Deck additions (on-screen keyboard, back-button mappings,
+  # Steam-mode shortcut) live next to this file and merge into the shared home config.
   home-manager.users.${username}.imports = [./home.nix];
 
   kernix = {

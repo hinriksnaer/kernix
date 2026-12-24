@@ -8,8 +8,8 @@ local mainMod = "SUPER"
 hl.on("hyprland.start", function()
     -- On-screen keyboard, hidden until toggled from the waybar button.
     hl.exec_cmd("wvkbd-mobintl --hidden -L 300")
-    -- L4 back button held = Super held.
-    hl.exec_cmd("kernix-deck-super-key")
+    -- Back-button bindings (./bindings).
+    hl.exec_cmd("kernix-deck-back-buttons")
 end)
 
 -- Back to Steam (game) mode. The shared Super+G bind (kernix-couch) is the

@@ -2,7 +2,8 @@
 # needs on top of the shared Hyprland desktop. Imported from ./default.nix.
 #
 #   - on-screen keyboard (wvkbd), toggled from a waybar button
-#   - L4 back button held = Super held (scripts/deck-super-key.py)
+#   - back-button bindings (./bindings): L4 / L5 held = Super / Shift
+#     held, R5 toggles the on-screen keyboard
 #   - Super+G returns to Steam (game) mode
 #   - Claude Code Remote Control serving ~/kernix from boot
 #
@@ -13,10 +14,6 @@
   pkgs,
   ...
 }: let
-  superKey =
-    pkgs.writers.writePython3Bin "kernix-deck-super-key" {flakeIgnore = ["E501"];}
-    (builtins.readFile ./scripts/deck-super-key.py);
-
   # wvkbd toggles its visibility on SIGRTMIN.
   oskToggle = pkgs.writeShellScriptBin "kernix-osk-toggle" ''
     exec pkill -RTMIN -x wvkbd-mobintl
@@ -28,7 +25,9 @@
     exec uwsm stop
   '';
 in {
-  home.packages = [pkgs.wvkbd superKey oskToggle steamMode];
+  imports = [./bindings];
+
+  home.packages = [pkgs.wvkbd oskToggle steamMode];
 
   xdg.configFile."hypr/host.lua".source = ./hyprland.lua;
 
