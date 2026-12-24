@@ -8,12 +8,17 @@ local mainMod = "SUPER"
 
 hl.on("hyprland.start", function()
     -- On-screen keyboard, hidden until toggled from the waybar button.
-    -- The layer lists are explicit because the default cycle also includes
-    -- Cyrillic, Arabic, Greek, etc., one tap away on the layer-switch key.
     hl.exec_cmd("kernix-osk --hidden")
     -- Back-button bindings (./bindings).
     hl.exec_cmd("kernix-deck-back-buttons")
+    -- Steam in the background, so both controllers get its Desktop Layout
+    -- (mouse, clicks) from the start of the session.
+    hl.exec_cmd("kernix-steam-desktop -silent")
 end)
+
+-- On-screen keyboard from a key, so a Steam Input layout can trigger it
+-- (Steam can press keys but not run commands).
+hl.bind(mainMod .. " + F12", hl.dsp.exec_cmd("kernix-osk-toggle"))
 
 -- Back to Steam (game) mode. The shared config binds Super+G only on hosts
 -- with couch mode, so this is the sole bind here.

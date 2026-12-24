@@ -35,10 +35,20 @@
   steamMode = pkgs.writeShellScriptBin "kernix-steam-mode" ''
     exec uwsm stop
   '';
+
+  # Steam for the desktop session. While it runs, Steam Input replaces the
+  # controllers' built-in mouse with its Desktop Layout, which only reaches
+  # Wayland windows through the extest shim. The shim is loaded here, per
+  # launch, because system-wide it crashes gamescope in game mode (see
+  # ./default.nix). Both builds are listed: Steam has 32- and 64-bit parts.
+  steamDesktop = pkgs.writeShellScriptBin "kernix-steam-desktop" ''
+    export LD_PRELOAD="${pkgs.extest}/lib/libextest.so:${pkgs.pkgsi686Linux.extest}/lib/libextest.so''${LD_PRELOAD:+:$LD_PRELOAD}"
+    exec steam "$@"
+  '';
 in {
   imports = [./bindings];
 
-  home.packages = [pkgs.wvkbd osk oskToggle steamMode];
+  home.packages = [pkgs.wvkbd osk oskToggle steamMode steamDesktop];
 
   xdg.configFile."hypr/host.lua".source = ./hyprland.lua;
 
