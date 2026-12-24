@@ -16,7 +16,7 @@
   pkgs,
   ...
 }: let
-  username = "hgudmund";
+  username = "softmax";
 in {
   imports = [
     inputs.jovian.nixosModules.default
