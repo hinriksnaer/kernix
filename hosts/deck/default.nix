@@ -36,9 +36,14 @@ in {
       PermitRootLogin = "no";
     };
   };
-  users.users.${username}.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJKH7w/PW+dg6EsbmlxgkEr3UY3Zzg6Lm2Nivd0zzgA3"
-  ];
+  users.users.${username} = {
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJKH7w/PW+dg6EsbmlxgkEr3UY3Zzg6Lm2Nivd0zzgA3"
+    ];
+    # Start the user's systemd manager at boot and keep it across session
+    # switches, so the Remote Control unit in ./home.nix is always up.
+    linger = true;
+  };
 
   # User-level Deck additions (on-screen keyboard, L4 as Super, Steam-mode
   # shortcut) live next to this file and merge into the shared home config.
