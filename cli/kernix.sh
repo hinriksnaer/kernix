@@ -1,7 +1,7 @@
 # kernix - unified configuration manager
 #
 # Subcommands:
-#   rebuild      Rebuild and switch (default)
+#   rebuild      Rebuild and switch (default); then reload running Emacsen
 #   check        Verify the working tree without activating anything
 #   boot         Rebuild for next boot (NixOS only)
 #   test         Rebuild and activate without adding to boot menu (NixOS only)
@@ -141,6 +141,29 @@ run_check() {
     return $status
 }
 
+# ── Emacs: apply the new configuration without a restart ──
+# Every running Emacs has a server socket; ask each to load the configuration
+# that was just built (+kernix/reload, in doom/kernix-agent.el). It refuses,
+# and says why, when a restart is the only way (modules, packages, programs).
+# Never fails the rebuild: this is a convenience on top of it.
+reload_emacs() {
+    command -v emacsclient &>/dev/null || return 0
+    local dir sock out
+    dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/emacs"
+    [[ -d "$dir" ]] || return 0
+    for sock in "$dir"/*; do
+        [[ -S "$sock" ]] || continue
+        if out=$(timeout 15 emacsclient -s "$sock" -e '(+kernix/reload)' 2>&1); then
+            echo ":: emacs ${sock##*/}: ${out//\"/}"
+        elif [[ "$out" == *"void"* ]]; then
+            echo ":: emacs ${sock##*/}: predates +kernix/reload, restart it once"
+        else
+            echo ":: emacs ${sock##*/}: not reloaded (${out%%$'\n'*})"
+        fi
+    done
+    return 0
+}
+
 # ── Subcommands ──
 subcmd="${1:-rebuild}"
 shift 2>/dev/null || true
@@ -155,6 +178,7 @@ case "$subcmd" in
             echo ":: applying Home Manager (${HM_PROFILE})"
             run_with_notify "rebuild" home-manager switch --flake "$KERNIX_ROOT#${HM_PROFILE}" "$@"
         fi
+        reload_emacs
         ;;
     check)
         run_check
@@ -186,6 +210,7 @@ case "$subcmd" in
             echo ":: applying Home Manager (${HM_PROFILE})"
             run_with_notify "update" home-manager switch --flake "$KERNIX_ROOT#${HM_PROFILE}" "$@"
         fi
+        reload_emacs
         ;;
     cleanup)
         keep="${1:-5}"

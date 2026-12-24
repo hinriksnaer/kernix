@@ -66,11 +66,16 @@ has the overview; module header comments hold the details and the reasons.
   into `kernix.el` by `default.nix`. Do not restate them in elisp.
 - Programs Emacs shells out to (language servers, linters, the ECA server) go
   in `extraBinPackages` in `default.nix`.
-- A running Emacs keeps the build it was started from. After a rebuild, a
-  changed setting (keybinding, hook, variable) can be loaded into it with
-  `emacsclient --eval '<the changed forms>'`; Emacs runs a server in graphical
-  and terminal sessions. New packages, modules and `extraBinPackages` need an
-  Emacs restart.
+- A running Emacs keeps the build it was started from. `kernix rebuild` (and
+  `kernix update`) loads the new `config.el` into every running Emacs by
+  calling `+kernix/reload` (`doom/kernix-agent.el`) over its server socket, so
+  a changed setting (keybinding, hook, face, variable) applies without a
+  restart. It adds and overrides settings but cannot remove one, and it
+  refuses, saying why, when `init.el`, `packages.el` or the programs in
+  `extraBinPackages` changed: those need an Emacs restart, so tell the user
+  when your change is one. An Emacs started before this existed has to be
+  restarted once. To try a setting before rebuilding, load it with
+  `emacsclient --eval '<the changed forms>'`.
 
 ## Driving the user's Emacs
 
