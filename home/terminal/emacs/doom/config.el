@@ -71,6 +71,27 @@
 
 (add-hook 'doom-init-ui-hook #'+kernix-add-eca-display-rule-h 'append)
 
+;; Something un-dedicates the chat window now and then (a window made before
+;; the rule, a buffer swap), and Doom's magit then reuses it: a commit picked
+;; in the status buffer opens in the window to its right, which is the chat.
+;; Two guards. Re-dedicate chat side windows whenever the layout changes, so
+;; they are never reused. And have magit open its diffs, logs and revisions
+;; below the status buffer instead of to its right: the agent shell there is
+;; dedicated, so the main area just splits, which also gives a side-by-side
+;; diff the full width.
+(defun +kernix-dedicate-chat-windows-h ()
+  "Keep every ECA chat side window dedicated to its buffer."
+  (dolist (w (window-list nil 'no-mini))
+    (when (and (window-parameter w 'window-side)
+               (not (eq (window-dedicated-p w) 'side))
+               (string-prefix-p "<eca-chat" (buffer-name (window-buffer w))))
+      (set-window-dedicated-p w 'side))))
+
+(add-hook 'window-configuration-change-hook #'+kernix-dedicate-chat-windows-h)
+
+(after! magit
+  (setq +magit-open-windows-in-direction 'down))
+
 ;; Diffs. Side by side is Ediff (magit has no such mode), laid out
 ;; horizontally with its control panel in the same frame instead of a popup.
 ;; The commands in kernix-agent.el open it for one file or walk every
