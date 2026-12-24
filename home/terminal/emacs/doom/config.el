@@ -50,14 +50,21 @@
       eca-chat-use-side-window t
       eca-chat-window-width 0.4)
 
-(add-to-list 'display-buffer-alist
-             `("\\`<eca-chat\\["
-               (display-buffer-in-side-window)
-               (side . right)
-               (slot . 0)
-               (window-width . ,eca-chat-window-width)
-               (dedicated . side)
-               (window-parameters . ((no-delete-other-windows . t)))))
+;; Doom's popup module replaces `display-buffer-alist' with its own list when
+;; the UI is initialised, which is after this file runs, so the rule has to
+;; be added then, not now.
+(defun +kernix-add-eca-display-rule-h ()
+  "Make every display of an ECA chat buffer a dedicated right side window."
+  (add-to-list 'display-buffer-alist
+               `("\\`<eca-chat\\["
+                 (display-buffer-in-side-window)
+                 (side . right)
+                 (slot . 0)
+                 (window-width . ,eca-chat-window-width)
+                 (dedicated . side)
+                 (window-parameters . ((no-delete-other-windows . t))))))
+
+(add-hook 'doom-init-ui-hook #'+kernix-add-eca-display-rule-h 'append)
 
 ;; Diffs. Side by side is Ediff (magit has no such mode), laid out
 ;; horizontally with its control panel in the same frame instead of a popup.
