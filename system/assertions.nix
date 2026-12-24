@@ -16,8 +16,8 @@ in {
       message = "kernix.gaming.couch.enable requires kernix.desktop.hyprland.tvOutput to be set.";
     }
     {
-      assertion = cfg.gaming.deck.enable -> (cfg.gaming.enable && !cfg.gaming.couch.enable);
-      message = "kernix.gaming.deck.enable requires kernix.gaming.enable and kernix.gaming.couch.enable = false (Jovian owns game mode on the Deck).";
+      assertion = (cfg.gaming.enable && cfg.gaming.couch.enable) -> cfg.gaming.gamescope.enable;
+      message = "kernix.gaming.couch.enable requires kernix.gaming.gamescope.enable (the couch session runs our own gamescope).";
     }
     {
       assertion = cfg.desktop.hyprland.hdr -> cfg.desktop.enable;

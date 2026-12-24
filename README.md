@@ -33,7 +33,7 @@ supplies the driver and the toolkit, not the project environment.
 
 **Gaming** -- Steam with Proton, Gamescope sessions, Sunshine remote play, couch mode with TV output.
 
-**Steam Deck** -- `hosts/deck` layers [Jovian NixOS](https://github.com/Jovian-Experiments/Jovian-NixOS) on the same modules: it boots into the Steam Deck UI, and "Switch to Desktop" opens the regular Hyprland session. `kernix.gaming.deck.enable` switches off the desktop-only gaming plumbing (couch session, kernix's own gamescope) that Jovian replaces. Jovian's kernel, Mesa and gamescope have no binary cache, so build on the desktop and push with `nixos-rebuild switch --flake .#deck --target-host <user>@kernix-deck --sudo`. `hosts/deck/hardware-configuration.nix` is a placeholder until generated on the device.
+**Steam Deck** -- `hosts/deck` layers [Jovian NixOS](https://github.com/Jovian-Experiments/Jovian-NixOS) on the same modules: it boots into the Steam Deck UI, and "Switch to Desktop" opens the regular Hyprland session. Everything Deck-specific stays in `hosts/deck`: it switches off the shared pieces that do not fit (kernix's own gamescope via `kernix.gaming.gamescope.enable`, the couch session, the lock screen) and overrides the few settings Jovian also defines. With a TV or dock connected, that display is used alone and the built-in panel turns off. Jovian's kernel, Mesa and gamescope have no binary cache, so build on the desktop and push with `nixos-rebuild switch --flake .#deck --target-host <user>@kernix-deck --sudo`. `hosts/deck/hardware-configuration.nix` is a placeholder until generated on the device.
 
 **Terminal stack** -- Zsh with vi-mode, tmux with sesh session management, Neovim with tree-sitter/LSP/Copilot, lazygit, yazi, fzf, zoxide, starship, and more.
 

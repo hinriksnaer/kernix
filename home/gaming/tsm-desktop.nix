@@ -20,7 +20,7 @@
   host,
   ...
 }: {
-  config = lib.mkIf host.gaming.enable {
+  config = lib.mkIf (host.gaming.enable && host.gaming.battlenet.enable) {
     home.packages = [pkgs.tsm-desktop];
 
     services.gnome-keyring = {

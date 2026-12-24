@@ -3,9 +3,10 @@
 # session, and logging out of Hyprland returns to game mode.
 #
 # Jovian is imported here rather than in flake.nix's mkHost so its overlay
-# and modules never touch the other hosts. kernix.gaming.deck.enable is the
-# matching switch on the kernix side: it turns off the parts of
-# system/gaming that Jovian replaces.
+# and modules never touch the other hosts. The same goes the other way:
+# where Jovian and the shared modules both set something, the override is
+# in this file ("Jovian overlaps" below), so system/ and home/ carry no
+# Deck special cases.
 #
 # Build on the desktop and push -- Jovian's Valve kernel has no binary
 # cache, and compiling it on the Deck takes hours:
@@ -46,8 +47,7 @@ in {
   };
 
   # User-level Deck additions (on-screen keyboard, back-button mappings,
-  # Steam-mode shortcut) live next to this file and merge into the shared home config.
-  home-manager.users.${username}.imports = [./home.nix];
+  # Steam-mode shortcut, display switching) are in ./home.nix.
 
   kernix = {
     inherit username;
@@ -58,10 +58,19 @@ in {
       email = "hgudmund@redhat.com";
     };
 
-    hardware.wifi.powersave = true;
+    hardware = {
+      wifi.powersave = true;
+      # Nothing prints from a handheld.
+      printing.enable = false;
+    };
 
     desktop = {
       enable = true;
+      # No keyboard and no account password: a lock screen could not be
+      # dismissed on the device.
+      lock.enable = false;
+      # The panel's backlight runs 0-600000, so the default raw 10 is black.
+      idle.dimBrightness = "10%";
       monitors = [
         {
           # Internal panel (LCD and OLED alike): natively 800x1280 portrait,
@@ -78,7 +87,9 @@ in {
 
     gaming = {
       enable = true;
-      deck.enable = true;
+      # Jovian brings its own gamescope build, WSI layer and game-mode
+      # session.
+      gamescope.enable = false;
       # The desktop's TTY3 couch session and Sunshine host have no place
       # here: Jovian is game mode, and the Deck is the Moonlight *client*.
       couch.enable = false;
@@ -87,6 +98,10 @@ in {
 
     apps.enable = true;
   };
+
+  # ── Jovian overlaps ──
+  # Settings that Jovian and the shared modules both define, resolved here
+  # so the shared modules stay unaware of the Deck.
 
   # Jovian's PipeWire fork (1.6.12) already handles libcamera 0.8, so the
   # compat patch our nixpkgs pin still carries no longer applies and breaks
@@ -103,6 +118,23 @@ in {
   # built against nixpkgs' own PipeWire (1.6.11) cannot load: waybar dies
   # with an undefined-symbol error. Nothing on the Deck needs JACK.
   services.pipewire.jack.enable = lib.mkForce false;
+
+  # extest is an LD_PRELOAD baked into the Steam FHS env, so it would also
+  # load inside Jovian's game-mode session, where it crashes gamescope (see
+  # the LD_PRELOAD note in home/gaming/couch.nix).
+  programs.steam.extest.enable = lib.mkForce false;
+
+  # Jovian passes Valve's absolute earlyoom thresholds (-M/-S). Leave the
+  # percentage ones at the NixOS default rather than the 4% system/gaming
+  # picks for a 32-64 GB desktop.
+  services.earlyoom = {
+    freeMemThreshold = lib.mkForce 10;
+    freeSwapThreshold = lib.mkForce 10;
+  };
+
+  # Jovian sets the same value, and this option refuses two definitions at
+  # equal priority even when they agree.
+  boot.kernel.sysctl."net.ipv4.tcp_mtu_probing" = lib.mkForce true;
 
   jovian = {
     devices.steamdeck = {

@@ -88,6 +88,7 @@
     TERMINAL_EXEC = "${termMeta.exec}"
     HAS_TV = ${lib.boolToString hasTv}
     HAS_COUCH_MODE = ${lib.boolToString hasCouchMode}
+    HAS_LOCK = ${lib.boolToString host.desktop.lock.enable}
     TV_OUTPUT = "${tvOutput}"
     LAYOUT = "${layout}"
     PRIMARY_MONITOR = "${primaryMonitor.name}"

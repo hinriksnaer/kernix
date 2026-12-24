@@ -43,7 +43,7 @@
 in {
   imports = [battlenet-umu.homeModules.default];
 
-  config = lib.mkIf host.gaming.enable {
+  config = lib.mkIf (host.gaming.enable && host.gaming.battlenet.enable) {
     programs.battlenet-umu = {
       enable = true;
 

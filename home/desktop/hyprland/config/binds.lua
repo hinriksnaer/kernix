@@ -1,7 +1,7 @@
 -- Keybindings.
 -- TERMINAL, TERMINAL_EXEC, LAUNCHER_RUN, LAUNCHER_CLIPBOARD, LAUNCHER_AUDIO,
--- LAUNCHER_POWER, LAUNCHER_THEME, LAUNCHER_WALLPAPER, HAS_COUCH_MODE are injected
--- by the Nix entry point.
+-- LAUNCHER_POWER, LAUNCHER_THEME, LAUNCHER_WALLPAPER, HAS_COUCH_MODE, HAS_LOCK are
+-- injected by the Nix entry point.
 
 local mainMod = "SUPER"
 
@@ -14,7 +14,9 @@ hl.bind(mainMod .. " + SHIFT + Return", hl.dsp.workspace.toggle_special("emergen
 hl.bind(mainMod .. " + B",              hl.dsp.exec_cmd("firefox"))
 hl.bind(mainMod .. " + E",              hl.dsp.exec_cmd(TERMINAL .. " " .. TERMINAL_EXEC .. " yazi"))
 hl.bind(mainMod .. " + Space",          hl.dsp.exec_cmd(LAUNCHER_RUN))
-hl.bind(mainMod .. " + Escape",         hl.dsp.exec_cmd("hyprlock"))
+if HAS_LOCK then
+    hl.bind(mainMod .. " + Escape",     hl.dsp.exec_cmd("hyprlock"))
+end
 
 -- Window management
 hl.bind(mainMod .. " + Q",              hl.dsp.window.close())
