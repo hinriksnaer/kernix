@@ -97,6 +97,12 @@ add it here.
   `kernix-agent.el`, a hook on ECA's tool calls), so do not call it a second
   time for those. Edits made any other way -- a shell command, a script, a
   formatter -- are not, so navigate to those yourself.
+- **Your shell and git commands are mirrored live** in the agent shell, a
+  window at the bottom of the user's main area (`home/agents/eca-shell.sh`
+  wraps them; `SPC e c` hides and shows it). Run commands normally; do not
+  also display their output with `emacsclient`. Output is the real output:
+  keep it readable, since the user watches it scroll, and prefer one
+  command that does the job over many tiny ones.
 - **`+kernix/show-diff`** shows the working tree against HEAD.
   **`+kernix/ediff-changes`** reviews every modified file side by side, and
   **`+kernix/ediff-next-file`** moves to the next. Magit has no side-by-side

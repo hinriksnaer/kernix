@@ -17,11 +17,23 @@
 #     this file and a project's config. A missing file is skipped.
 # Only config.json is linked, so the rest of ~/.config/eca (AGENTS.md,
 # rules/, skills/, commands/) stays writable.
+#
+# The shell ECA runs its shell_command and git tools with is a wrapper
+# (eca-shell.sh): it runs each command as bash would and also streams it to
+# the user's Emacs, which shows it live in a window of its own, so the user
+# sees every command as it runs. It falls back to plain bash when no Emacs
+# answers. ECA reads the config when it starts: `SPC e R' after a rebuild.
 {
   pkgs,
   lib,
   ...
-}: {
+}: let
+  kernixEcaShell = pkgs.writeShellApplication {
+    name = "kernix-eca-shell";
+    runtimeInputs = [pkgs.coreutils pkgs.findutils];
+    text = builtins.readFile ./eca-shell.sh;
+  };
+in {
   xdg.configFile."eca/config.json".source = (pkgs.formats.json {}).generate "eca-config.json" {
     "$schema" = "https://eca.dev/config.json";
 
@@ -32,5 +44,10 @@
     # flake.lock rather than `nix run github:utensils/mcp-nixos`, which
     # would hit the network on start.
     mcpServers.nixos.command = lib.getExe pkgs.mcp-nixos;
+
+    toolCall.shellCommand = {
+      path = lib.getExe kernixEcaShell;
+      args = ["-c"];
+    };
   };
 }

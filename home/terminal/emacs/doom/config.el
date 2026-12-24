@@ -27,6 +27,7 @@
       (:prefix ("e" . "eca")
        :desc "Start / open chat"        "e" #'eca
        :desc "Toggle chat window"       "t" #'eca-chat-toggle-window
+       :desc "Toggle agent shell"       "c" #'+kernix/shell-toggle
        :desc "New chat"                 "n" #'eca-chat-new
        :desc "Add file/region to chat"  "a" #'eca-chat-add-context-to-user-prompt
        :desc "Ask inline"               "i" #'eca-chat-inline-prompt
@@ -48,7 +49,11 @@
 ;; `SPC e t' hides and shows it.
 (setq eca-chat-window-side 'right
       eca-chat-use-side-window t
-      eca-chat-window-width 0.4)
+      eca-chat-window-width 0.4
+      ;; Left and right side windows take the full frame height, so the agent
+      ;; shell below (kernix-agent.el) sits under the main area only and does
+      ;; not cut into the chat.
+      window-sides-vertical t)
 
 ;; Doom's popup module replaces `display-buffer-alist' with its own list when
 ;; the UI is initialised, which is after this file runs, so the rule has to

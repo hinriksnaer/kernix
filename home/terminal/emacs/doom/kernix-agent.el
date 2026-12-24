@@ -17,6 +17,9 @@
 ;; `+kernix/ediff-changes' walks every modified file, one Ediff session after
 ;; the other.
 ;;
+;; `+kernix/shell-mirror' shows every shell and git command ECA runs, live, in
+;; a window at the bottom of the main area.
+;;
 ;; `+kernix/reload' loads a rebuilt configuration into the running Emacs, so a
 ;; rebuild does not mean a restart; `kernix rebuild' calls it.
 ;;
@@ -208,6 +211,157 @@ For `eca-chat-tool-call-functions'; CONTENT is the tool call."
                              (car change)
                              (not (eq +kernix-follow-edits 'jump))
                              (cdr change)))))))
+
+;;; The agent shell: every command ECA runs, live
+
+;; ECA runs its shell and git commands through `kernix-eca-shell'
+;; (home/agents/eca-shell.sh), which runs them as bash would and copies the
+;; output to a file. It calls `+kernix/shell-mirror' with that file, and a
+;; `tail' process feeds it into one read-only buffer, shown in a window at
+;; the bottom of the main area. The command is not run by Emacs, so its
+;; environment, exit status and timeout are exactly what ECA expects; this
+;; only lets the user watch. The window opens with the first command and
+;; closes `+kernix-shell-linger' seconds after the last one has finished,
+;; unless the user opened it themselves; `SPC e c' hides and shows it.
+
+(defvar +kernix-shell-mirror t
+  "Non-nil: show the commands ECA runs in the agent shell window.")
+
+(defconst +kernix-shell-buffer "*kernix-shell*"
+  "Buffer holding the log of the commands an agent ran.")
+
+(defvar +kernix-shell-max-size 200000
+  "Characters the agent shell keeps; when over, the older half is dropped.")
+
+(defvar +kernix--shell-keywords
+  '(("^\\$ .*" . 'bold)
+    ("^\\[exit 0,.*\\]$" . 'success)
+    ("^\\[exit [1-9].*\\]$" . 'error))
+  "Font-lock keywords of `+kernix-shell-mode'.")
+
+(define-derived-mode +kernix-shell-mode special-mode "Agent-shell"
+  "Read-only log of the commands an agent runs, with their output."
+  (setq-local font-lock-defaults '((+kernix--shell-keywords) t)))
+
+(defun +kernix--shell-buffer ()
+  "The agent shell buffer, in its mode."
+  (let ((buffer (get-buffer-create +kernix-shell-buffer)))
+    (with-current-buffer buffer
+      (unless (derived-mode-p '+kernix-shell-mode)
+        (+kernix-shell-mode)))
+    buffer))
+
+(defun +kernix--shell-display (buffer)
+  "Show BUFFER in a bottom side window, without selecting it."
+  (or (get-buffer-window buffer t)
+      (display-buffer-in-side-window
+       buffer '((side . bottom)
+                (slot . 0)
+                (window-height . 12)
+                (dedicated . side)
+                (window-parameters . ((no-delete-other-windows . t)))))))
+
+(defun +kernix--shell-filter (proc string)
+  "Append STRING from PROC to the agent shell, following it where it ends."
+  (let ((buffer (process-buffer proc)))
+    (when (buffer-live-p buffer)
+      (with-current-buffer buffer
+        (let ((inhibit-read-only t)
+              (following (seq-filter
+                          (lambda (w) (= (window-point w) (point-max)))
+                          (get-buffer-window-list buffer nil t))))
+          (save-excursion
+            (goto-char (point-max))
+            (insert (ansi-color-apply string)))
+          (dolist (w following)
+            (set-window-point w (point-max)))
+          (when (> (buffer-size) +kernix-shell-max-size)
+            (delete-region (point-min)
+                           (- (point-max) (/ +kernix-shell-max-size 2)))))))))
+
+(defvar +kernix-shell-linger 5
+  "Seconds the agent shell window stays after the last command has finished.
+It only closes itself when a command opened it; a window the user opened with
+`+kernix/shell-toggle' stays. nil keeps it open.")
+
+(defvar +kernix--shell-auto nil
+  "Non-nil when the agent shell window was opened by a command, not the user.")
+
+(defvar +kernix--shell-timer nil
+  "Timer that closes the agent shell window after `+kernix-shell-linger'.")
+
+(defun +kernix--shell-running-p ()
+  "Non-nil while a command is still being mirrored."
+  (seq-some (lambda (p)
+              (and (process-live-p p)
+                   (string-prefix-p "kernix-shell" (process-name p))))
+            (process-list)))
+
+(defun +kernix--shell-close ()
+  "Close the agent shell window if a command opened it and none is running."
+  (setq +kernix--shell-timer nil)
+  (if (+kernix--shell-running-p)
+      (+kernix--shell-schedule-close)
+    (when +kernix--shell-auto
+      (setq +kernix--shell-auto nil)
+      (when-let* ((win (get-buffer-window +kernix-shell-buffer)))
+        (ignore-errors (delete-window win))))))
+
+(defun +kernix--shell-schedule-close ()
+  "Close the agent shell window `+kernix-shell-linger' seconds from now."
+  (when (timerp +kernix--shell-timer)
+    (cancel-timer +kernix--shell-timer))
+  (setq +kernix--shell-timer nil)
+  (when (and +kernix-shell-linger +kernix--shell-auto)
+    (setq +kernix--shell-timer
+          (run-with-timer +kernix-shell-linger nil #'+kernix--shell-close))))
+
+(defun +kernix--shell-sentinel (proc _event)
+  "Delete the log file of PROC once its `tail' has finished reading it.
+Then, when it was the last command, start the countdown to closing."
+  (unless (process-live-p proc)
+    (when-let* ((file (process-get proc 'file)))
+      (ignore-errors (delete-file file)))
+    (unless (+kernix--shell-running-p)
+      (+kernix--shell-schedule-close))))
+
+;;;###autoload
+(defun +kernix/shell-mirror (file pid)
+  "Show FILE, which the process PID is still writing, in the agent shell.
+Called by `kernix-eca-shell' over `emacsclient'. Signals an error when the
+mirror is off, which makes the wrapper just run the command."
+  (unless +kernix-shell-mirror
+    (user-error "The agent shell is off"))
+  (let ((buffer (+kernix--shell-buffer)))
+    ;; A new command: keep the window, and own it only if we open it here.
+    (when (timerp +kernix--shell-timer)
+      (cancel-timer +kernix--shell-timer)
+      (setq +kernix--shell-timer nil))
+    (unless (get-buffer-window buffer t)
+      (setq +kernix--shell-auto t))
+    (+kernix--shell-display buffer)
+    (let ((proc (make-process
+                 :name "kernix-shell"
+                 :buffer buffer
+                 :command (list "tail" "-n" "+1" "-s" "0.2" "-f"
+                                "--pid" (number-to-string pid) file)
+                 :connection-type 'pipe
+                 :noquery t
+                 :filter #'+kernix--shell-filter
+                 :sentinel #'+kernix--shell-sentinel)))
+      (process-put proc 'file file)
+      "mirrored")))
+
+;;;###autoload
+(defun +kernix/shell-toggle ()
+  "Show or hide the agent shell window."
+  (interactive)
+  (let ((buffer (+kernix--shell-buffer)))
+    (if-let* ((win (get-buffer-window buffer)))
+        (delete-window win)
+      ;; Opened by the user: it stays until they close it.
+      (setq +kernix--shell-auto nil)
+      (+kernix--shell-display buffer))))
 
 ;;; Reloading after a rebuild
 
