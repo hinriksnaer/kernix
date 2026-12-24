@@ -21,3 +21,8 @@
 ;; or reformatted function shows as that, not as a block of deletions and
 ;; additions. Complements Ediff, which compares lines. Keys: config.el.
 (package! difftastic)
+
+;; Magit diffs rendered by `delta' (../default.nix), the same renderer
+;; lazygit uses: syntax-highlighted code and word-level changes. Setup:
+;; config.el.
+(package! magit-delta)

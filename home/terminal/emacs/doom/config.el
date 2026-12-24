@@ -88,6 +88,17 @@
 ;; cursor there. Other agents get the same through the rule in AGENTS.md.
 (add-hook 'eca-chat-tool-call-functions #'+kernix--follow-edit-h)
 
+;; Magit diffs through delta, as in lazygit. `--no-gitconfig' keeps the delta
+;; settings of the terminal (line numbers, decorations) out of the buffer:
+;; magit needs the diff text unchanged to stage and fold hunks. `--dark' is
+;; for the ayu dark theme above.
+(use-package! magit-delta
+  :hook (magit-mode . magit-delta-mode)
+  :config
+  (setq magit-delta-delta-args
+        '("--no-gitconfig" "--max-line-distance" "0.6"
+          "--true-color" "always" "--color-only" "--dark")))
+
 ;; Structural, side-by-side diffs from difftastic (packages.el): `SPC g E'
 ;; asks magit what to compare, like `d' in the magit-diff menu (`SPC g D' is
 ;; Doom's own file-delete, so it is not used). The commands are autoloaded.
