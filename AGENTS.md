@@ -97,6 +97,11 @@ add it here.
   `kernix-agent.el`, a hook on ECA's tool calls), so do not call it a second
   time for those. Edits made any other way -- a shell command, a script, a
   formatter -- are not, so navigate to those yourself.
+- **Write for a narrow chat.** The chat window is about 90 columns wide, so
+  a wide table overflows and cannot be read. Use bullet lists with a bold
+  label per item; use a table only when it has at most three columns and
+  short cells (about 25 characters), with any explanation in prose below it.
+  The same goes for diffs and command output you quote: keep lines short.
 - **Your shell and git commands are mirrored live** in the agent shell, a
   window at the bottom of the user's main area (`home/agents/eca-shell.sh`
   wraps them; `SPC e c` hides and shows it). Run commands normally; do not
