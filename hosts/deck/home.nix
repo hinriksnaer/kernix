@@ -3,8 +3,8 @@
 # host's home.nix automatically, so nothing references this file by name.
 #
 #   - on-screen keyboard (wvkbd), toggled from a waybar button
-#   - back-button bindings (./bindings): L4 / L5 held = Super / Shift
-#     held, R5 toggles the on-screen keyboard
+#   - Steam in the background: its Desktop Layout owns the controllers
+#     (mouse, clicks, back buttons) with the layout in ./steam-input
 #   - Super+G returns to Steam (game) mode
 #   - an external display (TV, dock) replaces the built-in panel while it is
 #     connected (./hyprland.lua)
@@ -53,13 +53,25 @@
   # Wayland windows through the extest shim. The shim is loaded here, per
   # launch, because system-wide it crashes gamescope in game mode (see
   # ./default.nix). Both builds are listed: Steam has 32- and 64-bit parts.
+  # Selects ./steam-input/desktop.vdf as Steam's Desktop Layout for the Deck
+  # and the Steam Controller. See the script for how Steam stores this.
+  steamInputApply =
+    pkgs.writers.writePython3Bin "kernix-steam-input-apply" {flakeIgnore = ["E501"];}
+    (builtins.readFile ./steam-input/apply.py);
+
   steamDesktop = pkgs.writeShellScriptBin "kernix-steam-desktop" ''
+    # Coming from game mode, that session's Steam is still shutting down; a
+    # second copy would just hand over its command line and exit.
+    for _ in $(${pkgs.coreutils}/bin/seq 60); do
+      ${pkgs.procps}/bin/pgrep -x steam >/dev/null || break
+      ${pkgs.coreutils}/bin/sleep 0.5
+    done
+    # Before Steam starts: it rewrites its controller files while running.
+    ${steamInputApply}/bin/kernix-steam-input-apply ${./steam-input/desktop.vdf} || true
     export LD_PRELOAD="${pkgs.extest}/lib/libextest.so:${pkgs.pkgsi686Linux.extest}/lib/libextest.so''${LD_PRELOAD:+:$LD_PRELOAD}"
     exec steam "$@"
   '';
 in {
-  imports = [./bindings];
-
   home.packages = [wvkbd osk oskToggle steamMode steamDesktop];
 
   xdg.configFile."hypr/host.lua".source = ./hyprland.lua;
