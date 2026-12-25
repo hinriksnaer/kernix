@@ -17,10 +17,22 @@
   pkgs,
   ...
 }: let
+  # wvkbd's layout chooser (Compose, then the layer key or space) offers
+  # every script regardless of the -l list, and a stray tap there leaves the
+  # keyboard typing Cyrillic. Point those entries at the Latin layout instead;
+  # removing them changes the chooser's shape and crashes wvkbd when drawn.
+  wvkbd = pkgs.wvkbd.overrideAttrs (old: {
+    postPatch =
+      (old.postPatch or "")
+      + ''
+        sed -i -E '/Layout, 0, &layouts\[(Cyrillic|Greek|Arabic|Persian|Georgian|Hebrew)\]/ s/\{"[^"]*", "[^"]*", (.*)&layouts\[[A-Za-z]+\]/{"Abc", "Abc", \1\&layouts[Full]/' layout.mobintl.h
+      '';
+  });
+
   # The on-screen keyboard, Latin layers only. Extra arguments are passed on
   # (./hyprland.lua starts it with --hidden).
   osk = pkgs.writeShellScriptBin "kernix-osk" ''
-    exec ${pkgs.wvkbd}/bin/wvkbd-mobintl -L 300 -l full,special,emoji,nav \
+    exec ${wvkbd}/bin/wvkbd-mobintl -L 300 -l full,special,emoji,nav \
       --landscape-layers landscape,landscapespecial,emoji,nav "$@"
   '';
 
@@ -48,7 +60,7 @@
 in {
   imports = [./bindings];
 
-  home.packages = [pkgs.wvkbd osk oskToggle steamMode steamDesktop];
+  home.packages = [wvkbd osk oskToggle steamMode steamDesktop];
 
   xdg.configFile."hypr/host.lua".source = ./hyprland.lua;
 
