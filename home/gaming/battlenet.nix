@@ -70,6 +70,18 @@ in {
               "curse:overlord-forever"
               "curse:layer" # Layer-Swap
               "curse:openmap"
+              # DBM: the core, plus the "Forever and Vanilla" module that holds
+              # the actual raid boss mods (it does nothing without the core).
+              "curse:deadly-boss-mods"
+              "curse:dbm-vanilla"
+              # WeakAuras for Forever. Upstream `curse:weakauras-2` publishes
+              # no forever_classic file (nor does its GitHub release.json), so
+              # instawow cannot resolve it for this profile; this is the fork.
+              "curse:foreverauras"
+              # AtlasLoot for Forever. Upstream `curse:atlaslootclassic` has no
+              # forever_classic file either; this is the most-used fork. (Not
+              # `atlasloot-classic-forever`: same author, but stale since 1.0.8.)
+              "curse:atlasloot-forever"
               # Price feeds for TSM. TSM has no AuctionDB data for Forever: its
               # full-scan module has no FOREVER branch (LibTSMService/Source/
               # Auction/Internal/FullScan.lua) and the desktop app receives
