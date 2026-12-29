@@ -1,5 +1,10 @@
 {lib, ...}: {
   options.kernix.gaming.gamescope = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Provide gamescope from nixpkgs: the package, its Vulkan WSI layer and the `steam-gamescope` session. Turn off on a host where another module supplies its own gamescope.";
+    };
     resolution = lib.mkOption {
       type = lib.types.str;
       default = "3840x2160";

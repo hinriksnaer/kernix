@@ -47,7 +47,9 @@ lib.mkIf host.desktop.enable {
     (writeShellApplication {
       name = "power-menu";
       runtimeInputs = [rofi systemd uwsm];
-      text = builtins.readFile ./scripts/power-menu.sh;
+      text =
+        "HAS_LOCK=${lib.boolToString host.desktop.lock.enable}\n"
+        + builtins.readFile ./scripts/power-menu.sh;
       excludeShellChecks = ["SC2029" "SC2016"];
     })
     (writeShellApplication {

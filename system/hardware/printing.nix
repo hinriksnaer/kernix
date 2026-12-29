@@ -6,7 +6,7 @@
   lib,
   ...
 }:
-lib.mkIf config.kernix.hardware.enable {
+lib.mkIf (config.kernix.hardware.enable && config.kernix.hardware.printing.enable) {
   services.printing = {
     enable = true;
     browsing = true;

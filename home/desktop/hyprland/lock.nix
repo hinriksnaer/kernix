@@ -5,7 +5,7 @@
   lib,
   ...
 }:
-lib.mkIf host.desktop.enable {
+lib.mkIf (host.desktop.enable && host.desktop.lock.enable) {
   kernix.theme.hooks = ["hyprlock"];
 
   programs.hyprlock = {
