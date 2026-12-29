@@ -193,23 +193,23 @@
 
     # ── Home Manager (standalone, user@host convention) ──
     homeConfigurations = builtins.listToAttrs (map (hostName: let
-      hostCfg = evalHost hostName;
-    in
-      lib.nameValuePair
-      "${hostCfg.username}@${hostName}"
-      (home-manager.lib.homeManagerConfiguration {
-        pkgs = pkgsUnfree;
-        extraSpecialArgs = {
-          host = hostCfg;
-          hostname = hostName;
-          inherit kernix-theme;
-          doom-emacs = inputs.nix-doom-emacs-unstraightened;
-          battlenet-umu = inputs.battlenet-umu;
-        };
-        modules = [
-          (import ./home {hostname = hostName;})
-        ];
-      }))
-    hmOnlyHostNames);
+        hostCfg = evalHost hostName;
+      in
+        lib.nameValuePair
+        "${hostCfg.username}@${hostName}"
+        (home-manager.lib.homeManagerConfiguration {
+          pkgs = pkgsUnfree;
+          extraSpecialArgs = {
+            host = hostCfg;
+            hostname = hostName;
+            inherit kernix-theme;
+            doom-emacs = inputs.nix-doom-emacs-unstraightened;
+            battlenet-umu = inputs.battlenet-umu;
+          };
+          modules = [
+            (import ./home {hostname = hostName;})
+          ];
+        }))
+      hmOnlyHostNames);
   };
 }
