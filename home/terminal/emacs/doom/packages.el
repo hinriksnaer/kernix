@@ -12,10 +12,14 @@
 ;;     :recipe (:host github :repo "user/repo")
 ;;     :pin "<full commit sha>")
 
-;; ECA (Editor Code Assistant) -- AI pair programming, start with `SPC e e'
-;; (keys and first-time login: config.el). The server binary comes from Nix
-;; (../default.nix), not ECA's downloader.
-(package! eca)
+;; Claude Code inside Emacs: the real `claude' CLI in a terminal side window,
+;; connected to this Emacs the way it connects to VS Code -- diffs open in
+;; Ediff, it sees the current file and selection, and it can ask for
+;; diagnostics and xref. Not on MELPA, hence the recipe and pin. Needs a
+;; terminal: `:term vterm' in init.el. Setup and keys: config.el.
+(package! claude-code-ide
+  :recipe (:host github :repo "manzaltu/claude-code-ide.el")
+  :pin "3e742ae7da47ef61091cc45d0f9e11172c376431")
 
 ;; Structure-aware diffs inside magit (`difft' from ../default.nix): a moved
 ;; or reformatted function shows as that, not as a block of deletions and

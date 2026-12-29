@@ -78,9 +78,10 @@ with lib; {
 
     # ── Agents ──
     # Off by default: the agent CLIs then use their own subscription/OAuth
-    # login. Enabling it writes ANTHROPIC_BASE_URL and an apiKeyHelper into
-    # ~/.claude/settings.json, which outranks that login (and, for Claude
-    # Code, disables claude.ai connectors). See home/agents/default.nix.
+    # login. Enabling it puts ANTHROPIC_BASE_URL and an apiKeyHelper into the
+    # generated ~/.claude/settings.json, which outranks that login (and, for
+    # Claude Code, disables claude.ai connectors). See
+    # home/agents/claude-code.nix.
     agents.claude.gateway = {
       enable = mkOption {
         type = types.bool;

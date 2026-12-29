@@ -1,24 +1,25 @@
 ;;; kernix-agent.el -*- lexical-binding: t; -*-
 ;;
 ;; Commands for showing things to the user from outside Emacs, in the session
-;; that hosts the ECA chat. An agent calls them through `emacsclient --eval',
-;; so one short, stable call replaces a window-juggling one-liner, and the
-;; layout rules live here instead of in every call.
+;; that hosts the agent. An agent, or a hook of its harness, calls them
+;; through `emacsclient --eval', so one short, stable call replaces a
+;; window-juggling one-liner, and the layout rules live here instead of in
+;; every call. Nothing here depends on which harness is calling.
 ;;
-;; The layout they keep: the ECA chat is a dedicated side window on the right
-;; (config.el), and everything shown here goes into the main area on its left.
-;; They never touch the chat window. By default they move the cursor to what
+;; The layout they keep: the agent (Claude Code) is a dedicated side window
+;; on the right (config.el), and everything shown here
+;; goes into the main area on its left. They never touch the agent's window. By default they move the cursor to what
 ;; they show, because the caller is navigating the user there; pass KEEP-FOCUS
 ;; to leave the cursor where it is.
 ;;
 ;; `+kernix/show-file' shows a file, optionally at a line, so the user can
-;; follow an edit as it is made. `+kernix/show-diff' shows the working tree
+;; follow an edit as it is made. `+kernix/follow-edit' is what a harness
+;; calls after each edit: Claude Code does, from a hook
+;; (home/agents/follow-edit.sh). It also refreshes magit, which would
+;; otherwise show the state from before the edit. `+kernix/show-diff' shows the working tree
 ;; against HEAD. Side by side is Ediff: magit has no such mode.
 ;; `+kernix/ediff-changes' walks every modified file, one Ediff session after
 ;; the other.
-;;
-;; `+kernix/shell-mirror' shows every shell and git command ECA runs, live, in
-;; a window at the bottom of the main area.
 ;;
 ;; `+kernix/reload' loads a rebuilt configuration into the running Emacs, so a
 ;; rebuild does not mean a restart; `kernix rebuild' calls it.
@@ -44,7 +45,7 @@
       default-directory))
 
 (defun +kernix--main-window ()
-  "A window of the main area, never a side window such as the ECA chat."
+  "A window of the main area, never a side window such as the agent's."
   (or (seq-find (lambda (w)
                   (and (not (window-parameter w 'window-side))
                        (not (window-minibuffer-p w))))
@@ -164,204 +165,33 @@ that are new or deleted have no second side and are skipped."
       (ediff-really-quit nil)))
   (+kernix--ediff-open-next))
 
-;;; Following ECA's edits
+;;; Following an agent's edits
 
 (defvar +kernix-follow-edits 'show
-  "What happens in the main area when ECA edits a file.
+  "What happens in the main area when an agent edits a file.
 nil leaves it alone; `show' displays the file at the change without moving
 the cursor; `jump' also moves the cursor there.")
 
-(defun +kernix--first-change (diff)
-  "First change in the unified DIFF as (LINE . COUNT), or nil.
-LINE is where it starts in the new file and COUNT how many lines were added
-there (at least 1, so a pure deletion still marks its place)."
-  (when (and (stringp diff)
-             (string-match "^@@ -[0-9,]+ \\+\\([0-9]+\\)" diff))
-    (let ((line (string-to-number (match-string 1 diff)))
-          (rest (cdr (split-string (substring diff (match-end 0)) "\n")))
-          start (added 0))
-      ;; Skip context to the first added or removed line, then count the
-      ;; added lines until context or the next hunk ends the change.
-      (catch 'done
-        (dolist (l rest)
-          (cond ((string-prefix-p "@@" l) (throw 'done nil))
-                ((string-prefix-p "+" l)
-                 (unless start (setq start line))
-                 (cl-incf added) (cl-incf line))
-                ((string-prefix-p "-" l)
-                 (unless start (setq start line)))
-                (start (throw 'done nil))
-                (t (cl-incf line)))))
-      (when start
-        (cons start (max 1 added))))))
-
-(defun +kernix--follow-edit-h (_session content)
-  "Show the file ECA has just edited, per `+kernix-follow-edits'.
-For `eca-chat-tool-call-functions'; CONTENT is the tool call."
-  (let ((details (plist-get content :details)))
-    (when (and +kernix-follow-edits
-               (equal (plist-get content :type) "toolCalled")
-               (equal (plist-get details :type) "fileChange")
-               (plist-get details :path)
-               (file-exists-p (plist-get details :path)))
-      ;; Never let a display problem interrupt ECA; the edit already happened.
-      (with-demoted-errors "kernix follow edit: %S"
-        (let ((change (+kernix--first-change (plist-get details :diff))))
-          (+kernix/show-file (plist-get details :path)
-                             (car change)
-                             (not (eq +kernix-follow-edits 'jump))
-                             (cdr change)))))))
-
-;;; The agent shell: every command ECA runs, live
-
-;; ECA runs its shell and git commands through `kernix-eca-shell'
-;; (home/agents/eca-shell.sh), which runs them as bash would and copies the
-;; output to a file. It calls `+kernix/shell-mirror' with that file, and a
-;; `tail' process feeds it into one read-only buffer, shown in a window at
-;; the bottom of the main area. The command is not run by Emacs, so its
-;; environment, exit status and timeout are exactly what ECA expects; this
-;; only lets the user watch. The window opens with the first command and
-;; closes `+kernix-shell-linger' seconds after the last one has finished,
-;; unless the user opened it themselves; `SPC e c' hides and shows it.
-
-(defvar +kernix-shell-mirror t
-  "Non-nil: show the commands ECA runs in the agent shell window.")
-
-(defconst +kernix-shell-buffer "*kernix-shell*"
-  "Buffer holding the log of the commands an agent ran.")
-
-(defvar +kernix-shell-max-size 200000
-  "Characters the agent shell keeps; when over, the older half is dropped.")
-
-(defvar +kernix--shell-keywords
-  '(("^\\$ .*" . 'bold)
-    ("^\\[exit 0,.*\\]$" . 'success)
-    ("^\\[exit [1-9].*\\]$" . 'error))
-  "Font-lock keywords of `+kernix-shell-mode'.")
-
-(define-derived-mode +kernix-shell-mode special-mode "Agent-shell"
-  "Read-only log of the commands an agent runs, with their output."
-  (setq-local font-lock-defaults '((+kernix--shell-keywords) t)))
-
-(defun +kernix--shell-buffer ()
-  "The agent shell buffer, in its mode."
-  (let ((buffer (get-buffer-create +kernix-shell-buffer)))
-    (with-current-buffer buffer
-      (unless (derived-mode-p '+kernix-shell-mode)
-        (+kernix-shell-mode)))
-    buffer))
-
-(defun +kernix--shell-display (buffer)
-  "Show BUFFER in a bottom side window, without selecting it."
-  (or (get-buffer-window buffer t)
-      (display-buffer-in-side-window
-       buffer '((side . bottom)
-                (slot . 0)
-                (window-height . 12)
-                (dedicated . side)
-                (window-parameters . ((no-delete-other-windows . t)))))))
-
-(defun +kernix--shell-filter (proc string)
-  "Append STRING from PROC to the agent shell, following it where it ends."
-  (let ((buffer (process-buffer proc)))
-    (when (buffer-live-p buffer)
-      (with-current-buffer buffer
-        (let ((inhibit-read-only t)
-              (following (seq-filter
-                          (lambda (w) (= (window-point w) (point-max)))
-                          (get-buffer-window-list buffer nil t))))
-          (save-excursion
-            (goto-char (point-max))
-            (insert (ansi-color-apply string)))
-          (dolist (w following)
-            (set-window-point w (point-max)))
-          (when (> (buffer-size) +kernix-shell-max-size)
-            (delete-region (point-min)
-                           (- (point-max) (/ +kernix-shell-max-size 2)))))))))
-
-(defvar +kernix-shell-linger 5
-  "Seconds the agent shell window stays after the last command has finished.
-It only closes itself when a command opened it; a window the user opened with
-`+kernix/shell-toggle' stays. nil keeps it open.")
-
-(defvar +kernix--shell-auto nil
-  "Non-nil when the agent shell window was opened by a command, not the user.")
-
-(defvar +kernix--shell-timer nil
-  "Timer that closes the agent shell window after `+kernix-shell-linger'.")
-
-(defun +kernix--shell-running-p ()
-  "Non-nil while a command is still being mirrored."
-  (seq-some (lambda (p)
-              (and (process-live-p p)
-                   (string-prefix-p "kernix-shell" (process-name p))))
-            (process-list)))
-
-(defun +kernix--shell-close ()
-  "Close the agent shell window if a command opened it and none is running."
-  (setq +kernix--shell-timer nil)
-  (if (+kernix--shell-running-p)
-      (+kernix--shell-schedule-close)
-    (when +kernix--shell-auto
-      (setq +kernix--shell-auto nil)
-      (when-let* ((win (get-buffer-window +kernix-shell-buffer)))
-        (ignore-errors (delete-window win))))))
-
-(defun +kernix--shell-schedule-close ()
-  "Close the agent shell window `+kernix-shell-linger' seconds from now."
-  (when (timerp +kernix--shell-timer)
-    (cancel-timer +kernix--shell-timer))
-  (setq +kernix--shell-timer nil)
-  (when (and +kernix-shell-linger +kernix--shell-auto)
-    (setq +kernix--shell-timer
-          (run-with-timer +kernix-shell-linger nil #'+kernix--shell-close))))
-
-(defun +kernix--shell-sentinel (proc _event)
-  "Delete the log file of PROC once its `tail' has finished reading it.
-Then, when it was the last command, start the countdown to closing."
-  (unless (process-live-p proc)
-    (when-let* ((file (process-get proc 'file)))
-      (ignore-errors (delete-file file)))
-    (unless (+kernix--shell-running-p)
-      (+kernix--shell-schedule-close))))
-
 ;;;###autoload
-(defun +kernix/shell-mirror (file pid)
-  "Show FILE, which the process PID is still writing, in the agent shell.
-Called by `kernix-eca-shell' over `emacsclient'. Signals an error when the
-mirror is off, which makes the wrapper just run the command."
-  (unless +kernix-shell-mirror
-    (user-error "The agent shell is off"))
-  (let ((buffer (+kernix--shell-buffer)))
-    ;; A new command: keep the window, and own it only if we open it here.
-    (when (timerp +kernix--shell-timer)
-      (cancel-timer +kernix--shell-timer)
-      (setq +kernix--shell-timer nil))
-    (unless (get-buffer-window buffer t)
-      (setq +kernix--shell-auto t))
-    (+kernix--shell-display buffer)
-    (let ((proc (make-process
-                 :name "kernix-shell"
-                 :buffer buffer
-                 :command (list "tail" "-n" "+1" "-s" "0.2" "-f"
-                                "--pid" (number-to-string pid) file)
-                 :connection-type 'pipe
-                 :noquery t
-                 :filter #'+kernix--shell-filter
-                 :sentinel #'+kernix--shell-sentinel)))
-      (process-put proc 'file file)
-      "mirrored")))
-
-;;;###autoload
-(defun +kernix/shell-toggle ()
-  "Show or hide the agent shell window."
-  (interactive)
-  (let ((buffer (+kernix--shell-buffer)))
-    (if-let* ((win (get-buffer-window buffer)))
-        (delete-window win)
-      ;; Opened by the user: it stays until they close it.
-      (setq +kernix--shell-auto nil)
-      (+kernix--shell-display buffer))))
+(defun +kernix/follow-edit (file &optional line count)
+  "Show FILE, which an agent has just edited, per `+kernix-follow-edits'.
+LINE is the first changed line and COUNT how many lines to flash there.
+This is the one entry point for every harness, so the user's choice in
+`+kernix-follow-edits' holds for all of them. Open magit buffers are
+refreshed either way, except while one is being read: the agent changes
+files behind magit's back. Returns nil when nothing was shown."
+  (when (file-exists-p file)
+    ;; Never let a display problem reach the agent; the edit already happened.
+    (with-demoted-errors "kernix follow edit: %S"
+      (when (and (featurep 'magit)
+                 (not (with-current-buffer (window-buffer)
+                        (derived-mode-p 'magit-mode))))
+        (let ((default-directory (file-name-directory (expand-file-name file))))
+          (magit-refresh-all)))
+      (when +kernix-follow-edits
+        (+kernix/show-file file line
+                           (not (eq +kernix-follow-edits 'jump))
+                           count)))))
 
 ;;; Reloading after a rebuild
 

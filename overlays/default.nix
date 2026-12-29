@@ -13,9 +13,6 @@
   # TradeSkillMaster Desktop App (official AppImage, see tsm-desktop.nix)
   tsm-desktop = import ./tsm-desktop.nix;
 
-  # Skip one failing fastmcp test so mcp-nixos builds (see mcp-nixos.nix)
-  mcp-nixos = import ./mcp-nixos.nix;
-
   # Make flake input packages available as pkgs.inputs'.<name>
   # Usage: pkgs.inputs'.home-manager.default, etc.
   flake-inputs = final: _: {
