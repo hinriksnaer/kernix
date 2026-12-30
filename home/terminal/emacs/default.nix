@@ -85,7 +85,7 @@ in {
       sqlite # :tools lookup, :tools magit (forge)
       shellcheck # :lang sh linting
       nixd # :lang (nix +lsp) language server
-      difftastic # `difft' for difftastic and magit-difftastic (doom/packages.el)
+      difftastic # `difft' for the difftastic package (doom/packages.el)
 
       # The `claude' CLI that claude-code-ide (doom/packages.el) runs in a
       # terminal. It is also in the user profile (home/agents/claude-code.nix,

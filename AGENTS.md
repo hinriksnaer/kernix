@@ -68,7 +68,7 @@ has the overview; module header comments hold the details and the reasons.
   in `extraBinPackages` in `default.nix`.
 - A running Emacs keeps the build it was started from. `kernix rebuild` (and
   `kernix update`) loads the new `config.el` into every running Emacs by
-  calling `+kernix/reload` (`doom/kernix-agent.el`) over its server socket, so
+  calling `+kernix/reload` (`doom/kernix-reload.el`) over its server socket, so
   a changed setting (keybinding, hook, face, variable) applies without a
   restart. It adds and overrides settings but cannot remove one, and it
   refuses, saying why, when `init.el`, `packages.el` or the programs in
@@ -108,12 +108,17 @@ add it here.
   many tiny ones.
 - **`+kernix/show-diff`** shows the working tree against HEAD.
   **`+kernix/ediff-changes`** reviews every modified file side by side, and
-  **`+kernix/ediff-next-file`** moves to the next. Magit has no side-by-side
-  mode, so use these when the user asks for one. For a structural diff that
-  understands moved or reformatted code, the user has `SPC g E` (difftastic,
-  needs the `difft` binary from `extraBinPackages`). They live in
-  `home/terminal/emacs/doom/kernix-agent.el`; add a command there when a
-  one-liner gets long, rather than pasting elisp into a shell call.
+  **`+kernix/ediff-next-file`** moves to the next. They live in
+  `home/terminal/emacs/doom/kernix-review.el`. Magit is stock, so its own
+  keys and documentation apply; for a structural diff that understands moved
+  or reformatted code, the user has `SPC g E` (difftastic, needs the `difft`
+  binary from `extraBinPackages`).
+- **Prefer what magit and Doom already do.** Before adding a command or
+  rebinding a key, check for the stock way and tell the user about it; add
+  elisp only for something the user asked for that has no stock answer. A
+  new command goes in the file that matches its job (`kernix-agent.el` for
+  what an agent calls to show something, `kernix-review.el` for reviewing
+  changes), not into `config.el` as pasted elisp.
 - **Use plain `emacsclient`.** Do not name a socket with `-s`, and never start
   another Emacs or a tmux window for it: that is how a diff once opened in the
   wrong session. A plain `emacsclient` reaches the session that hosts this

@@ -21,12 +21,7 @@
   :recipe (:host github :repo "manzaltu/claude-code-ide.el")
   :pin "3e742ae7da47ef61091cc45d0f9e11172c376431")
 
-;; Structure-aware diffs inside magit (`difft' from ../default.nix): a moved
+;; Structure-aware diffs next to magit's own (`difft' from ../default.nix): a moved
 ;; or reformatted function shows as that, not as a block of deletions and
 ;; additions. Complements Ediff, which compares lines. Keys: config.el.
 (package! difftastic)
-
-;; Magit's diffs rendered side by side by difftastic (`difft', from
-;; ../default.nix), with staging still done in magit. Requires the difftastic
-;; package above. Setup and keys: config.el.
-(package! magit-difftastic)

@@ -22,9 +22,8 @@
 ;; First use on a machine: `SPC l l', then `/login' in the terminal.
 ;;
 ;; The window is a side window, so everything kernix-agent.el shows goes into
-;; the main area on its left. Claude Code
-;; draws full screen (`tui' in claude-code.nix): that is the renderer that
-;; does not flicker in vterm.
+;; the main area on its left. Claude Code draws full screen (`tui' in
+;; claude-code.nix): that is the renderer that does not flicker in vterm.
 ;;
 ;; `SPC l' is not used by Doom's default bindings. Every command below is
 ;; autoloaded. `SPC l m' opens the package's own menu with the rest.
@@ -55,21 +54,15 @@
   (claude-code-ide-emacs-tools-setup))
 
 ;; Magit opens its diffs, logs and revisions below the status buffer instead
-;; of to its right: the right is where the agent's side window is, and below
-;; a side-by-side diff gets the full width of the main area.
+;; of to its right: the right is where the agent's side window is.
 (after! magit
   (setq +magit-open-windows-in-direction 'down))
 
-;; Diffs. Side by side is Ediff (magit has no such mode), laid out
-;; horizontally with its control panel in the same frame instead of a popup.
-;; The commands in kernix-agent.el open it for one file or walk every
-;; modified file; an agent calls them through `emacsclient' to show the user
-;; a change.
-(after! ediff
-  (setq ediff-window-setup-function #'ediff-setup-windows-plain
-        ediff-split-window-function #'split-window-horizontally))
-
+;; Showing things from outside Emacs (an agent's edits), reviewing
+;; uncommitted changes, and reloading after a rebuild: one file each.
 (load! "kernix-agent")
+(load! "kernix-review")
+(load! "kernix-reload")
 
 ;; The user watches the agent work: after each file edit the file is shown in
 ;; the main area, scrolled to the change (`+kernix/follow-edit',
@@ -78,25 +71,15 @@
 ;; (home/agents/claude-code.nix), so nothing is registered here. An agent
 ;; without such a hook follows the rule in AGENTS.md.
 
-;; Magit shows its diffs side by side, rendered by difftastic in place of its
-;; own sections, so reviewing and staging stay in magit: `s' and `u' stage and
-;; unstage a chunk, `C-c C-d' switches a diff back to stock magit. Browsing
-;; changes and commits is plain magit (`SPC g g'):
-;;   status      changed files; `TAB' folds, `gj'/`gk' next/previous file,
-;;               `C-j'/`C-k' next/previous section, `z2' files only, `z4' all
-;;   `RET'       the diff of the thing at point, in the other window
-;;   `S-SPC'     scroll that diff without leaving the list
-;;   `l l'       log; `RET' on a commit shows it, `S-SPC' scrolls it
-;;   `l a' `l o' log of all refs, of another branch; `l f' history of a file
-;;   `d r'       diff of a range, e.g. `origin/main..HEAD'
-;;   `q'         close, `gr' refresh, `?' every command
-(use-package! magit-difftastic
-  :after magit
-  :config (magit-difftastic-mode +1))
+;; Git is stock magit (`SPC g g'), with its own diffs. Side by side is Ediff:
+;; `e' on a file in magit, or the walk over every modified file below
+;; (kernix-review.el). Doom already lays Ediff out in one frame, split
+;; horizontally.
 
-;; Structural, side-by-side diffs from difftastic (packages.el): `SPC g E'
-;; asks magit what to compare, like `d' in the magit-diff menu (`SPC g D' is
-;; Doom's own file-delete, so it is not used). The commands are autoloaded.
+;; Structural, side-by-side diffs from difftastic (packages.el), as an extra
+;; command next to magit's own diffs: `SPC g E' asks magit what to compare,
+;; like `d' in the magit-diff menu (`SPC g D' is Doom's own file-delete, so
+;; it is not used). The commands are autoloaded.
 (use-package! difftastic
   :commands (difftastic-magit-diff difftastic-magit-show)
   :init (with-eval-after-load 'magit-diff

@@ -143,7 +143,7 @@ run_check() {
 
 # ── Emacs: apply the new configuration without a restart ──
 # Every running Emacs has a server socket; ask each to load the configuration
-# that was just built (+kernix/reload, in doom/kernix-agent.el). It refuses,
+# that was just built (+kernix/reload, in doom/kernix-reload.el). It refuses,
 # and says why, when a restart is the only way (modules, packages, programs).
 # Never fails the rebuild: this is a convenience on top of it.
 reload_emacs() {
