@@ -7,8 +7,12 @@
 ;; kernix.el, see ../default.nix).
 (load! "kernix")
 
-;; Theme -- ayu dark (ships with doom-themes, no extra package needed)
-(setq doom-theme 'doom-ayu-dark)
+;; Theme -- ayu dark with the colours of the system's ayu-dark theme in
+;; Neovim: themes/kernix-ayu-dark-theme.el, a copy of doom-themes'
+;; `doom-ayu-dark' with a few values changed (listed in that file). Emacs is
+;; not part of the kernix theme engine, so it stays on ayu when the system
+;; theme is switched.
+(setq doom-theme 'kernix-ayu-dark)
 
 ;; Claude Code -- the `claude' CLI itself, in a vterm side window on the
 ;; right (claude-code-ide, packages.el; the CLI comes from Nix,
