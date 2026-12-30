@@ -53,11 +53,6 @@
   ;; xref, imenu, tree-sitter and project information as tools for Claude.
   (claude-code-ide-emacs-tools-setup))
 
-;; Magit opens its diffs, logs and revisions below the status buffer instead
-;; of to its right: the right is where the agent's side window is.
-(after! magit
-  (setq +magit-open-windows-in-direction 'down))
-
 ;; Showing things from outside Emacs (an agent's edits), reviewing
 ;; uncommitted changes, and reloading after a rebuild: one file each.
 (load! "kernix-agent")
