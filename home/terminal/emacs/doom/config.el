@@ -100,6 +100,14 @@
   '(diff-refine-added :foreground unspecified :background "#34502c" :weight normal :inverse-video nil)
   '(diff-refine-removed :foreground unspecified :background "#5a2a33" :weight normal :inverse-video nil))
 
+;; The file browser opens in dirvish's full layout: parent directory, listing
+;; and a preview of the file under the cursor (`(dired +dirvish)' in init.el).
+;; Doom's `SPC o -' is `dired-jump', which opens the listing alone and leaves
+;; the preview to `F'; `dirvish' is the package's own command for the full
+;; layout, and dirvish has no option that makes `dired-jump' start in it.
+(map! :leader
+      :desc "File browser, with preview" "o -" #'dirvish)
+
 ;; lsp-mode (the `lsp' module, used by `(nix +lsp)')
 ;; asks "<file> is not part of any project" for every folder it has not seen,
 ;; and only works there once answered. Take the project root from
