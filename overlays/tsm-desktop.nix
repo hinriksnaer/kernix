@@ -6,10 +6,10 @@
 # WoW Forever and installs TradeSkillMaster_AppHelper into `_forever_`.
 final: _prev: let
   pname = "tsm-desktop";
-  version = "1.0.9";
+  version = "1.0.19";
   src = final.fetchurl {
-    url = "https://tsm-desktop-app-builds-production.nyc3.cdn.digitaloceanspaces.com/versions/${version}/TradeSkillMaster.AppImage";
-    hash = "sha256-I+NyXmZ7iSnZVpyhn6c2x4oKSTuz31ep4Ti5B46QPMs=";
+    url = "https://desktop-app-builds.tradeskillmaster.com/versions/${version}/TradeSkillMaster.AppImage";
+    hash = "sha256-plNTxurQjZ6LlE2FE76hcUq64jFHi+HA26+tOpPgv7M=";
   };
 
   # Reused by wrapType2 (same pname/version/src => same store path).
