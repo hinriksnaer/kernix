@@ -70,6 +70,7 @@ in {
               "curse:overlord-forever"
               "curse:layer" # Layer-Swap
               "curse:openmap"
+              "curse:wuber" # Wuber: "Uber for WoW", summons and portals on request
               # DBM: the core, plus the "Forever and Vanilla" module that holds
               # the actual raid boss mods (it does nothing without the core).
               "curse:deadly-boss-mods"
